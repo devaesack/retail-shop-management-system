@@ -185,7 +185,7 @@ def dashboard():
         today_sales=today_sales,
         top_product=top_product,
         recent_sales=recent_sales,
-        recent_sales=recent_sales,
+        
         
     )
 @app.route('/products')
