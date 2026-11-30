@@ -58,7 +58,7 @@
 </div>
 
 <!-- Row 2: performance -->
-<div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mt-4">
+<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4 mt-4">
 
     <div class="rounded-xl bg-gradient-to-br from-emerald-600 to-emerald-700 p-4 sm:p-5 text-white shadow-md">
         <div class="flex items-start justify-between">
@@ -66,6 +66,17 @@
             <span class="text-xl">💰</span>
         </div>
         <p class="mt-3 text-2xl font-bold">₹{{ total_revenue }}</p>
+    </div>
+
+    <!-- Monthly Revenue -->
+    <div class="rounded-xl bg-gradient-to-br from-violet-600 to-violet-800 p-4 sm:p-5 text-white shadow-md">
+        <div class="flex items-start justify-between">
+            <p class="text-xs font-semibold uppercase tracking-wide opacity-90">Monthly Revenue</p>
+            <span class="text-xl">📅</span>
+        </div>
+        <p class="mt-3 text-2xl font-bold">
+            ₹{{ "%.2f"|format((monthly_revenue or 0)|float) }}
+        </p>
     </div>
 
     <div class="rounded-xl bg-gradient-to-br from-sky-500 to-sky-600 p-4 sm:p-5 text-white shadow-md">

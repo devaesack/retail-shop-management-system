@@ -72,6 +72,15 @@ def dashboard():
     """)
 
     total_revenue = cur.fetchone()[0]
+    cur.execute("""
+          SELECT COALESCE(SUM(total_amount),0)
+          FROM sales
+          WHERE DATE_TRUNC('month', sale_date)
+          =
+         DATE_TRUNC('month', CURRENT_DATE)
+         """)
+
+    monthly_revenue = cur.fetchone()[0]
 
     cur.execute("""
     SELECT COUNT(*)
@@ -191,6 +200,7 @@ def dashboard():
         today_sales=today_sales,
         top_product=top_product,
         recent_sales=formatted_recent_sales,
+        monthly_revenue=monthly_revenue,
         
         
     )
