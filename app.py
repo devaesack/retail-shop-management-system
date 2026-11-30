@@ -12,6 +12,9 @@ from datetime import timedelta
 from datetime import date
 
 from flask import Flask, render_template
+from flask import send_file
+from reportlab.pdfgen import canvas
+import io
 
 app = Flask(__name__)
 app.secret_key = "retailshop123"
@@ -675,6 +678,38 @@ LIMIT 1
         average_bill=round(average_bill, 2),
         customer_name=customer_name,
         customer_amount=customer_amount
+    )
+
+@app.route('/invoice')
+def invoice():
+
+    buffer = io.BytesIO()
+
+    pdf = canvas.Canvas(buffer)
+
+    pdf.setTitle("Invoice")
+
+    pdf.drawString(
+        100,
+        800,
+        "Retail Shop Invoice"
+    )
+
+    pdf.drawString(
+        100,
+        770,
+        "Thank You For Your Purchase"
+    )
+
+    pdf.save()
+
+    buffer.seek(0)
+
+    return send_file(
+        buffer,
+        as_attachment=True,
+        download_name='invoice.pdf',
+        mimetype='application/pdf'
     )
 
 
