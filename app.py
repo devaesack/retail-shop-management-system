@@ -7,6 +7,8 @@ from flask import (
     session,
     flash
 )
+import csv
+from flask import Response
 from io import BytesIO
 from xml.sax.saxutils import escape
 from flask import send_file
@@ -868,6 +870,54 @@ def settings():
     return render_template(
         'settings.html',
         settings=settings
+    )
+@app.route('/export_products')
+def export_products():
+
+    conn = get_connection()
+    cur = conn.cursor()
+
+    cur.execute("""
+        SELECT
+            id,
+            product_name,
+            category,
+            price,
+            stock
+        FROM products
+        ORDER BY id
+    """)
+
+    products = cur.fetchall()
+
+    cur.close()
+    conn.close()
+    output = []
+
+    output.append(
+        "ID,Product Name,Category,Price,Stock\n"
+    )
+
+    for product in products:
+
+        output.append(
+            f"{product[0]},"
+            f"{product[1]},"
+            f"{product[2]},"
+            f"{product[3]},"
+            f"{product[4]}\n"
+        )
+    return Response(
+
+        "".join(output),
+
+        mimetype="text/csv",
+
+        headers={
+            "Content-Disposition":
+            "attachment; filename=products.csv"
+        }
+
     )
 
    
