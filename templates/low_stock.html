@@ -2,247 +2,92 @@
 
 {% block content %}
 
-<style>
-    .low-stock-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        flex-wrap: wrap;
-        gap: 12px;
-        margin-bottom: 1.5rem;
-    }
-    .low-stock-title {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        font-weight: 700;
-        color: #1f2937;
-        margin: 0;
-    }
-    .caution-icon {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 42px;
-        height: 42px;
-        border-radius: 12px;
-        background: #fef3c7;
-        color: #d97706;
-        font-size: 1.3rem;
-    }
-    .alert-count {
-        background: #fee2e2;
-        color: #b91c1c;
-        font-weight: 600;
-        padding: 6px 14px;
-        border-radius: 999px;
-        font-size: 0.9rem;
-    }
-    .stock-card {
-        background: #fff;
-        border: none;
-        border-radius: 14px;
-        overflow: hidden;
-        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
-    }
-    .stock-table {
-        margin: 0;
-    }
-    .stock-table thead th {
-        background: #111827;
-        color: #fff;
-        font-weight: 600;
-        text-transform: uppercase;
-        font-size: 0.8rem;
-        letter-spacing: 0.5px;
-        padding: 14px 18px;
-        border: none;
-    }
-    .stock-table tbody td {
-        padding: 14px 18px;
-        vertical-align: middle;
-        border-color: #f1f5f9;
-    }
-    .stock-table tbody tr:hover {
-        background: #fffbeb;
-    }
-    .product-name {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        font-weight: 500;
-        color: #1f2937;
-    }
-    .product-dot {
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        background: #f59e0b;
-    }
-    .stock-qty {
-        font-weight: 700;
-        font-size: 1.05rem;
-    }
-    .badge-critical {
-        background: #fee2e2;
-        color: #b91c1c;
-        padding: 6px 12px;
-        border-radius: 999px;
-        font-size: 0.8rem;
-        font-weight: 600;
-    }
-    .badge-low {
-        background: #fef3c7;
-        color: #b45309;
-        padding: 6px 12px;
-        border-radius: 999px;
-        font-size: 0.8rem;
-        font-weight: 600;
-    }
-    .empty-state {
-        text-align: center;
-        padding: 48px 20px;
-        color: #6b7280;
-    }
-    .empty-state .check {
-        font-size: 2.5rem;
-        color: #16a34a;
-    }
-</style>
-
 <!-- Header -->
-<div class="low-stock-header">
-    <div class="d-flex align-items-center gap-3">
-        <span class="caution-icon">⚠️</span>
+<div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-6">
+    <div class="flex items-center gap-3">
+        <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-100 text-2xl">⚠️</div>
         <div>
-            <h4 class="low-stock-title">Low Stock Products</h4>
-            <small class="text-muted">Items that need to be restocked soon</small>
+            <h1 class="text-2xl font-bold text-slate-800">Low Stock Products</h1>
+            <p class="text-sm text-slate-500">Items that need to be restocked soon</p>
         </div>
     </div>
-    <span class="alert-count">{{ products|length }} item{{ 's' if products|length != 1 }} need restocking</span>
+    <span class="inline-flex self-start rounded-full bg-red-100 px-4 py-1.5 text-sm font-semibold text-red-700">
+        {{ products|length }} item{{ 's' if products|length != 1 }} need restocking
+    </span>
 </div>
 
-<div class="row mb-4">
-
-    <div class="col-md-4">
-
-        <div
-        class="card text-white border-0"
-        style="background:
-        linear-gradient(
-        135deg,
-        #dc2626,
-        #b91c1c);">
-
-            <div class="card-body">
-
-                <h6>
-                    Need Restocking
-                </h6>
-
-                <h2>
-
-                    {{ products|length }}
-
-                </h2>
-
-            </div>
-
-        </div>
-
-    </div>
-
+<!-- Summary card -->
+<div class="mb-6 rounded-2xl bg-gradient-to-r from-red-600 to-red-700 p-6 text-white shadow-md">
+    <p class="text-sm opacity-90">Need Restocking</p>
+    <p class="mt-1 text-4xl font-bold">{{ products|length }}</p>
 </div>
 
-<!-- Table Card -->
-<div class="card stock-card">
-    <div class="table-responsive">
-        <table class="table stock-table">
-            <thead>
+{% if products %}
 
-<tr>
+<!-- Desktop table (hidden on phones) -->
+<div class="hidden md:block overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <table class="w-full">
+        <thead class="bg-slate-900">
+            <tr>
+                <th class="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-slate-300">Product</th>
+                <th class="px-6 py-4 text-center text-xs font-semibold uppercase tracking-wider text-slate-300">Stock</th>
+                <th class="px-6 py-4 text-center text-xs font-semibold uppercase tracking-wider text-slate-300">Status</th>
+                <th class="px-6 py-4 text-center text-xs font-semibold uppercase tracking-wider text-slate-300">Action</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+            {% for product in products %}
+            <tr class="hover:bg-slate-50 transition">
+                <td class="px-6 py-4 text-sm font-semibold text-slate-800">{{ product[1] }}</td>
+                <td class="px-6 py-4 text-center text-lg font-bold text-slate-800">{{ product[4] }}</td>
+                <td class="px-6 py-4 text-center">
+                    {% if product[4] == 0 %}
+                    <span class="rounded-full bg-red-100 px-3 py-1 text-xs font-semibold text-red-700">Out of stock</span>
+                    {% else %}
+                    <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-700">Low</span>
+                    {% endif %}
+                </td>
+                <td class="px-6 py-4 text-center">
+                    <a href="/restock/{{ product[0] }}"
+                       class="inline-block rounded-lg bg-blue-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-blue-700 transition">
+                        Restock
+                    </a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
 
-<th>Product</th>
-
-<th class="text-center">Stock</th>
-
-<th class="text-center">Status</th>
-
-<th class="text-center">Action</th>
-
-</tr>
-
-</thead>
-           <tbody>
-
+<!-- Phone cards (hidden on desktop) -->
+<div class="md:hidden space-y-3">
     {% for product in products %}
-
-    <tr>
-
-        <td>
-            <div class="product-name">
-                <span class="product-dot"></span>
-                {{ product[1] }}
+    <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div class="flex items-center justify-between gap-3">
+            <div class="min-w-0">
+                <p class="truncate text-base font-semibold text-slate-800">{{ product[1] }}</p>
+                {% if product[4] == 0 %}
+                <span class="mt-1 inline-block rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-700">Out of stock</span>
+                {% else %}
+                <span class="mt-1 inline-block rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-700">Low</span>
+                {% endif %}
             </div>
-        </td>
-
-        <td class="text-center stock-qty">
-            {{ product[2] }}
-        </td>
-
-        <td class="text-center">
-
-            {% if product[2]|int <= 10 %}
-                <span class="badge-critical">
-                    Critical
-                </span>
-            {% else %}
-                <span class="badge-low">
-                    Low
-                </span>
-            {% endif %}
-
-        </td>
-
-        <td class="text-center">
-
-            <a href="/restock/{{ product[0] }}"
-               class="btn btn-sm btn-primary">
-
-                Restock
-
-            </a>
-
-        </td>
-
-    </tr>
-
-    {% else %}
-
-    <tr>
-
-        <td colspan="4">
-
-            <div class="empty-state">
-
-                <div class="check">✅</div>
-
-                <p class="mb-0 mt-2">
-                    All products are well stocked.
-                </p>
-
-            </div>
-
-        </td>
-
-    </tr>
-
-    {% endfor %}
-
-</tbody>
-        </table>
+            <p class="shrink-0 text-2xl font-bold text-slate-800">{{ product[4] }}</p>
+        </div>
+        <a href="/restock/{{ product[0] }}"
+           class="mt-4 block rounded-lg bg-blue-600 py-2 text-center text-sm font-semibold text-white hover:bg-blue-700">
+            Restock
+        </a>
     </div>
+    {% endfor %}
 </div>
 
+{% else %}
+
+<div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-8 text-center">
+    <p class="text-lg font-semibold text-emerald-700">All products are well stocked ✅</p>
+</div>
+
+{% endif %}
 
 {% endblock %}
