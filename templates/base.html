@@ -33,23 +33,20 @@
                 {{ label }}
             </a>
             {% endfor %}
-        </nav>
 
-        <div class="px-4 pb-6">
             <a href="/logout"
-               class="block rounded-lg px-4 py-2.5 text-sm font-medium text-red-300 hover:bg-slate-800 hover:text-red-200 transition">
+               class="block rounded-lg px-4 py-2.5 text-sm font-medium text-red-300 hover:bg-red-500/20 hover:text-red-200 transition">
                 Logout
             </a>
-        </div>
+        </nav>
     </aside>
 
     <div class="flex min-w-0 flex-1 flex-col">
 
-        <!-- Mobile header: always shows all main links (hidden on desktop) -->
+        <!-- Mobile header (hidden on desktop) -->
         <header class="sticky top-0 z-30 bg-slate-900 md:hidden">
-            <div class="flex items-center justify-between px-4 pt-3 pb-2">
+            <div class="px-4 pt-3 pb-2">
                 <span class="text-base font-bold text-white">🏪 Retail Shop</span>
-                <a href="/logout" class="text-sm font-medium text-red-300">Logout</a>
             </div>
 
             <nav class="grid grid-cols-3 gap-2 px-3 pb-3">
@@ -60,6 +57,11 @@
                     {{ label }}
                 </a>
                 {% endfor %}
+
+                <a href="/logout"
+                   class="rounded-lg px-2 py-2 text-center text-xs font-semibold leading-tight bg-red-500/20 text-red-300 active:bg-red-500/30">
+                    Logout
+                </a>
             </nav>
         </header>
 
