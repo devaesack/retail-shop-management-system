@@ -816,6 +816,61 @@ def invoice(sale_id):
         as_attachment=True,
         download_name=f'invoice_{sid}.pdf'
     )
+@app.route('/settings', methods=['GET', 'POST'])
+def settings():
+
+    conn = get_connection()
+    cur = conn.cursor()
+
+    if request.method == 'POST':
+
+        shop_name = request.form['shop_name']
+        address = request.form['address']
+        phone = request.form['phone']
+        email = request.form['email']
+
+        cur.execute("""
+            UPDATE shop_settings
+
+            SET
+                shop_name=%s,
+                address=%s,
+                phone=%s,
+                email=%s
+
+            WHERE id=1
+        """,
+        (
+            shop_name,
+            address,
+            phone,
+            email
+        ))
+
+        conn.commit()
+
+        flash(
+            "✅ Settings Updated",
+            "success"
+        )
+
+    cur.execute("""
+        SELECT *
+        FROM shop_settings
+        WHERE id=1
+    """)
+
+    settings = cur.fetchone()
+
+    cur.close()
+    conn.close()
+
+    return render_template(
+        'settings.html',
+        settings=settings
+    )
+
+   
 
 if __name__ == '__main__':
     app.run(debug=True)

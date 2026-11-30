@@ -14,7 +14,8 @@
     ('/products', 'Products'),
     ('/add_product', 'Add Product'),
     ('/billing', 'Billing'),
-    ('/sales_history', 'Sales History')
+    ('/sales_history', 'Sales History'),
+        ('/settings', '⚙️ Settings')
 ] %}
 
 <div class="flex min-h-screen">
@@ -49,7 +50,7 @@
                 <span class="text-base font-bold text-white">🏪 Retail Shop</span>
             </div>
 
-            <nav class="grid grid-cols-3 gap-2 px-3 pb-3">
+            <nav class="grid grid-cols-4 gap-2 px-3 pb-3">
                 {% for href, label in nav_items %}
                 <a href="{{ href }}"
                    class="rounded-lg px-2 py-2 text-center text-xs font-semibold leading-tight transition
