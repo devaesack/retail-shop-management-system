@@ -7,6 +7,14 @@ from flask import (
     session,
     flash
 )
+from io import BytesIO
+from xml.sax.saxutils import escape
+from flask import send_file
+from reportlab.lib.pagesizes import A4
+from reportlab.lib import colors
+from reportlab.lib.units import mm
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, HRFlowable
 from db import get_connection
 from datetime import timedelta
 from datetime import date
@@ -18,6 +26,10 @@ import io
 
 app = Flask(__name__)
 app.secret_key = "retailshop123"
+SHOP_NAME = "Nez Retail Shop"
+SHOP_ADDRESS = "Madurai, Tamil Nadu"
+SHOP_PHONE = "+91 63814 10412"
+SHOP_GSTIN = ""  # leave empty if not registered
 
 @app.route('/', methods=['GET', 'POST'])
 def login():
@@ -689,77 +701,121 @@ LIMIT 1
 @app.route('/invoice/<int:sale_id>')
 def invoice(sale_id):
 
+    if 'user' not in session:
+        return redirect('/')
+
     conn = get_connection()
     cur = conn.cursor()
-
     cur.execute("""
-        SELECT
-            s.id,
-            s.customer_name,
-            p.product_name,
-            s.quantity,
-            s.total_amount,
-            s.sale_date
-
+        SELECT s.id, s.customer_name, p.product_name,
+               s.quantity, s.total_amount, s.sale_date
         FROM sales s
-
-        JOIN products p
-        ON s.product_id = p.id
-
+        JOIN products p ON s.product_id = p.id
         WHERE s.id = %s
-    """,
-    (sale_id,))
-
+    """, (sale_id,))
     sale = cur.fetchone()
-
     cur.close()
     conn.close()
 
     if not sale:
-        return "Invoice not found"
+        return "Invoice not found", 404
 
-    buffer = io.BytesIO()
+    sid, customer, product, qty, total, sale_date = sale
+    sale_date_ist = sale_date + timedelta(hours=5, minutes=30)
+    unit_price = float(total) / qty if qty else 0
 
-    pdf = canvas.Canvas(buffer)
-
-    pdf.setTitle("Invoice")
-
-    pdf.setFont("Helvetica-Bold", 18)
-    pdf.drawString(180, 800, "Retail Shop Invoice")
-
-    pdf.setFont("Helvetica", 12)
-
-    pdf.drawString(100, 740, f"Invoice ID : {sale[0]}")
-    pdf.drawString(100, 710, f"Customer : {sale[1]}")
-    pdf.drawString(100, 680, f"Product : {sale[2]}")
-    pdf.drawString(100, 650, f"Quantity : {sale[3]}")
-    pdf.drawString(100, 620, f"Amount : Rs.{sale[4]}")
-
-    pdf.drawString(
-        100,
-        590,
-        f"Date : {sale[5].strftime('%d-%m-%Y %I:%M %p')}"
+    buffer = BytesIO()
+    doc = SimpleDocTemplate(
+        buffer, pagesize=A4,
+        leftMargin=20*mm, rightMargin=20*mm,
+        topMargin=18*mm, bottomMargin=18*mm
     )
 
-    pdf.line(100, 560, 500, 560)
+    styles = getSampleStyleSheet()
+    title = ParagraphStyle('title', parent=styles['Title'],
+                           fontSize=22, textColor=colors.HexColor('#0f172a'), spaceAfter=2)
+    small = ParagraphStyle('small', parent=styles['Normal'],
+                           fontSize=9, textColor=colors.HexColor('#64748b'), leading=12)
+    label = ParagraphStyle('label', parent=styles['Normal'],
+                           fontSize=9, textColor=colors.HexColor('#64748b'))
+    value = ParagraphStyle('value', parent=styles['Normal'],
+                           fontSize=11, textColor=colors.HexColor('#0f172a'), leading=14)
 
-    pdf.drawString(
-        100,
-        530,
-        "Thank You For Your Purchase!"
-    )
+    story = []
 
-    pdf.save()
+    # Shop header
+    story.append(Paragraph(escape(SHOP_NAME), title))
+    story.append(Paragraph(escape(SHOP_ADDRESS), small))
+    story.append(Paragraph(f"Phone: {escape(SHOP_PHONE)}", small))
+    if SHOP_GSTIN:
+        story.append(Paragraph(f"GSTIN: {escape(SHOP_GSTIN)}", small))
+    story.append(Spacer(1, 6*mm))
+    story.append(HRFlowable(width="100%", color=colors.HexColor('#e2e8f0'), thickness=1))
+    story.append(Spacer(1, 6*mm))
 
+    # Invoice meta (two columns)
+    meta = Table([
+        [Paragraph("INVOICE NO", label), Paragraph("DATE", label)],
+        [Paragraph(f"#{sid:05d}", value), Paragraph(sale_date_ist.strftime('%d-%m-%Y %I:%M %p'), value)],
+        [Paragraph("BILL TO", label), Paragraph("", label)],
+        [Paragraph(escape(customer or "Walk-in Customer"), value), Paragraph("", label)],
+    ], colWidths=[85*mm, 85*mm])
+    meta.setStyle(TableStyle([
+        ('LEFTPADDING', (0, 0), (-1, -1), 0),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 3),
+    ]))
+    story.append(meta)
+    story.append(Spacer(1, 10*mm))
+
+    # Items table
+    items = [
+        ["Item", "Qty", "Rate", "Amount"],
+        [escape(product), str(qty), f"Rs. {unit_price:.2f}", f"Rs. {float(total):.2f}"],
+    ]
+    table = Table(items, colWidths=[90*mm, 25*mm, 30*mm, 30*mm])
+    table.setStyle(TableStyle([
+        ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#0f172a')),
+        ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
+        ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+        ('FONTSIZE', (0, 0), (-1, 0), 10),
+        ('FONTSIZE', (0, 1), (-1, -1), 10),
+        ('ALIGN', (1, 0), (-1, -1), 'RIGHT'),
+        ('ALIGN', (0, 0), (0, -1), 'LEFT'),
+        ('TOPPADDING', (0, 0), (-1, -1), 8),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 8),
+        ('LINEBELOW', (0, 1), (-1, -1), 0.5, colors.HexColor('#e2e8f0')),
+    ]))
+    story.append(table)
+    story.append(Spacer(1, 6*mm))
+
+    # Total
+    total_table = Table([
+        ["Grand Total", f"Rs. {float(total):.2f}"]
+    ], colWidths=[120*mm, 60*mm])
+    total_table.setStyle(TableStyle([
+        ('ALIGN', (0, 0), (-1, -1), 'RIGHT'),
+        ('FONTNAME', (0, 0), (-1, -1), 'Helvetica-Bold'),
+        ('FONTSIZE', (0, 0), (-1, -1), 13),
+        ('TEXTCOLOR', (1, 0), (1, 0), colors.HexColor('#059669')),
+        ('TOPPADDING', (0, 0), (-1, -1), 6),
+    ]))
+    story.append(total_table)
+    story.append(Spacer(1, 16*mm))
+
+    # Footer
+    story.append(HRFlowable(width="100%", color=colors.HexColor('#e2e8f0'), thickness=1))
+    story.append(Spacer(1, 4*mm))
+    story.append(Paragraph("Thank you for your purchase!", small))
+
+    doc.build(story)
     buffer.seek(0)
 
     return send_file(
         buffer,
+        mimetype='application/pdf',
         as_attachment=True,
-        download_name=f'invoice_{sale_id}.pdf',
-        mimetype='application/pdf'
+        download_name=f'invoice_{sid}.pdf'
     )
-
 
 if __name__ == '__main__':
     app.run(debug=True)
