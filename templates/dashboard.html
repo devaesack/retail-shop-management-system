@@ -118,7 +118,6 @@
 </div>
 
 <div class="row g-3 mt-1">
-
     <div class="col-12">
 
         <div class="report-card">
@@ -127,15 +126,25 @@
 
             {% for sale in recent_sales %}
 
-            <div class="d-flex justify-content-between border-bottom py-2">
+            <div class="d-flex justify-content-between align-items-center border-bottom py-3">
 
-                <span>
-                    {{ sale[0] if sale[0] else "Walk-in Customer" }}
-                </span>
+                <div>
 
-                <strong>
-                    ₹{{ sale[1] }}
-                </strong>
+                    <strong>
+                        {{ sale[0] if sale[0] else "Walk-in Customer" }}
+                    </strong>
+
+                    <br>
+
+                    <small class="text-muted">
+                        {{ sale[1] }}
+                    </small>
+
+                </div>
+
+                <div class="fw-bold text-success">
+                    ₹{{ sale[2] }}
+                </div>
 
             </div>
 
@@ -144,7 +153,6 @@
         </div>
 
     </div>
-
 </div>
 
 <script>
