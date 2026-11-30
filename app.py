@@ -142,7 +142,8 @@ def dashboard():
     SELECT
     customer_name,
     p.product_name,
-    s.total_amount
+    s.total_amount,
+    s.sale_date
 
     FROM sales s
 
@@ -155,6 +156,23 @@ def dashboard():
     """)
 
     recent_sales = cur.fetchall()
+    formatted_recent_sales = []
+
+    for sale in recent_sales:
+
+        formatted_recent_sales.append(
+
+        (
+            sale[0],   # customer
+            sale[1],   # product
+            sale[2],   # amount
+
+            (sale[3] + timedelta(hours=5, minutes=30))
+            .strftime('%I:%M %p')
+
+        )
+
+    )
 
 
     cur.close()
@@ -172,7 +190,7 @@ def dashboard():
         total_revenue=total_revenue,
         today_sales=today_sales,
         top_product=top_product,
-        recent_sales=recent_sales,
+        recent_sales=formatted_recent_sales,
         
         
     )

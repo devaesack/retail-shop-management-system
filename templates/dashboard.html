@@ -123,8 +123,7 @@
     <!-- Header -->
     <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4">
         <h2 class="text-lg font-bold text-slate-800">🧾 Recent Sales</h2>
-        <a href="/sales_history"
-           class="text-sm font-semibold text-blue-600 transition hover:text-blue-700">
+        <a href="/sales_history" class="text-sm font-semibold text-blue-600 transition hover:text-blue-700">
             View all →
         </a>
     </div>
@@ -136,9 +135,14 @@
         <table class="w-full">
             <thead class="bg-slate-900">
                 <tr>
-                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-300">Customer</th>
-                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-300">Product</th>
-                    <th class="px-6 py-3 text-right text-xs font-semibold uppercase tracking-wider text-slate-300">Amount</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-300">
+                        Customer</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-300">
+                        Product</th>
+                    <th class="px-6 py-3 text-right text-xs font-semibold uppercase tracking-wider text-slate-300">
+                        Amount</th>
+                    <th class="px-6 py-3 text-right text-xs font-semibold uppercase tracking-wider text-slate-300">Time
+                    </th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
@@ -150,6 +154,9 @@
                     <td class="px-6 py-4 text-sm text-slate-600">{{ sale[1] }}</td>
                     <td class="px-6 py-4 text-right text-sm font-bold text-emerald-700">
                         ₹{{ "%.2f"|format(sale[2]|float) }}
+                    </td>
+                    <td class="px-6 py-4 text-right text-sm text-slate-500 whitespace-nowrap">
+                        {{ sale[3] }}
                     </td>
                 </tr>
                 {% endfor %}
@@ -166,6 +173,7 @@
                     {{ sale[0] if sale[0] else "Walk-in Customer" }}
                 </p>
                 <p class="truncate text-xs text-slate-500">{{ sale[1] }}</p>
+                <p class="mt-0.5 text-xs text-slate-400">{{ sale[3] }}</p>
             </div>
             <p class="shrink-0 text-sm font-bold text-emerald-700">
                 ₹{{ "%.2f"|format(sale[2]|float) }}
