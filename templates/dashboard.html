@@ -21,9 +21,12 @@
     <div class="rounded-xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm">
         <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">📦 Inventory Health</p>
         <div class="mt-3 space-y-1 text-sm">
-            <p class="flex justify-between"><span class="text-slate-600">Healthy</span><span class="font-semibold text-emerald-600">{{ healthy_products }}</span></p>
-            <p class="flex justify-between"><span class="text-slate-600">Low Stock</span><span class="font-semibold text-amber-600">{{ low_stock }}</span></p>
-            <p class="flex justify-between"><span class="text-slate-600">Out Of Stock</span><span class="font-semibold text-red-600">{{ out_of_stock }}</span></p>
+            <p class="flex justify-between"><span class="text-slate-600">Healthy</span><span
+                    class="font-semibold text-emerald-600">{{ healthy_products }}</span></p>
+            <p class="flex justify-between"><span class="text-slate-600">Low Stock</span><span
+                    class="font-semibold text-amber-600">{{ low_stock }}</span></p>
+            <p class="flex justify-between"><span class="text-slate-600">Out Of Stock</span><span
+                    class="font-semibold text-red-600">{{ out_of_stock }}</span></p>
         </div>
     </div>
 
@@ -34,19 +37,20 @@
         </div>
         <p class="mt-3 text-2xl sm:text-3xl font-bold">{{ low_stock }}</p>
         <a href="/low_stock"
-           class="mt-auto pt-3 self-start rounded-lg bg-white/90 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-white">
+            class="mt-auto pt-3 self-start rounded-lg bg-white/90 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-white">
             View Details
         </a>
     </div>
 
-    <div class="rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 p-4 sm:p-5 text-slate-900 shadow-md flex flex-col">
+    <div
+        class="rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 p-4 sm:p-5 text-slate-900 shadow-md flex flex-col">
         <div class="flex items-start justify-between">
             <p class="text-xs font-semibold uppercase tracking-wide">Total Sales</p>
             <span class="text-xl">🧾</span>
         </div>
         <p class="mt-3 text-2xl sm:text-3xl font-bold">{{ total_sales }}</p>
         <a href="/sales_history"
-           class="mt-auto pt-3 self-start rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800">
+            class="mt-auto pt-3 self-start rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800">
             View Sales
         </a>
     </div>
@@ -89,25 +93,22 @@
 
     <h2 class="text-lg font-bold text-slate-800 mb-4">📊 Sales Report</h2>
 
-    <form action="/sales_report" method="POST"
-          class="flex flex-col gap-4 sm:flex-row sm:items-end">
+    <form action="/sales_report" method="POST" class="flex flex-col gap-4 sm:flex-row sm:items-end">
 
         <div class="flex-1">
             <label for="start_date" class="block text-sm font-semibold text-slate-700 mb-2">Start Date</label>
-            <input type="date" id="start_date" name="start_date" required
-                   class="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-800
+            <input type="date" id="start_date" name="start_date" required class="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-800
                           focus:border-blue-500 focus:ring-2 focus:ring-blue-200 focus:outline-none">
         </div>
 
         <div class="flex-1">
             <label for="end_date" class="block text-sm font-semibold text-slate-700 mb-2">End Date</label>
-            <input type="date" id="end_date" name="end_date" required
-                   class="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-800
+            <input type="date" id="end_date" name="end_date" required class="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-800
                           focus:border-blue-500 focus:ring-2 focus:ring-blue-200 focus:outline-none">
         </div>
 
         <button type="submit"
-                class="w-full sm:w-auto rounded-lg bg-emerald-600 px-6 py-2.5 text-sm font-semibold text-white
+            class="w-full sm:w-auto rounded-lg bg-emerald-600 px-6 py-2.5 text-sm font-semibold text-white
                        shadow-sm hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-300 transition">
             Generate Report
         </button>
@@ -116,23 +117,53 @@
 
 </div>
 
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-    var d = new Date();
-    var today = d.getFullYear() + '-' +
-        String(d.getMonth() + 1).padStart(2, '0') + '-' +
-        String(d.getDate()).padStart(2, '0');
+<div class="row g-3 mt-1">
 
-    ['start_date', 'end_date'].forEach(function (id) {
-        var input = document.getElementById(id);
-        if (!input.value) input.value = today;
-        input.addEventListener('click', function () {
-            if (typeof input.showPicker === 'function') {
-                try { input.showPicker(); } catch (e) {}
-            }
+    <div class="col-12">
+
+        <div class="report-card">
+
+            <h2>🧾 Recent Sales</h2>
+
+            {% for sale in recent_sales %}
+
+            <div class="d-flex justify-content-between border-bottom py-2">
+
+                <span>
+                    {{ sale[0] if sale[0] else "Walk-in Customer" }}
+                </span>
+
+                <strong>
+                    ₹{{ sale[1] }}
+                </strong>
+
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var d = new Date();
+        var today = d.getFullYear() + '-' +
+            String(d.getMonth() + 1).padStart(2, '0') + '-' +
+            String(d.getDate()).padStart(2, '0');
+
+        ['start_date', 'end_date'].forEach(function (id) {
+            var input = document.getElementById(id);
+            if (!input.value) input.value = today;
+            input.addEventListener('click', function () {
+                if (typeof input.showPicker === 'function') {
+                    try { input.showPicker(); } catch (e) { }
+                }
+            });
         });
     });
-});
 </script>
 
 {% endblock %}

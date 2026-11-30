@@ -159,6 +159,18 @@ def dashboard():
     cur.close()
     conn.close()
 
+    cur.execute("""
+    SELECT
+        customer_name,
+        total_amount,
+        sale_date
+    FROM sales
+    ORDER BY sale_date DESC
+    LIMIT 5
+    """)
+
+    recent_sales = cur.fetchall()
+
     return render_template(
         'dashboard.html',
         total_products=total_products,
@@ -171,6 +183,7 @@ def dashboard():
         total_revenue=total_revenue,
         today_sales=today_sales,
         top_product=top_product,
+        recent_sales=recent_sales,
         recent_sales=recent_sales,
         
     )
