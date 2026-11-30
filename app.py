@@ -390,21 +390,26 @@ def billing():
 
         # Save sale
         cur.execute("""
-            INSERT INTO sales
-            (customer_name,
-            product_id,
-            quantity,
-            total_amount)
+    INSERT INTO sales
+    (
+        customer_name,
+        product_id,
+        quantity,
+        total_amount
+    )
 
-            VALUES (%s,%s,%s,%s)
-        """,
-           (
-            customer_name,
-            product_id,
-            quantity,
-            total_amount
-                           ))
+    VALUES (%s,%s,%s,%s)
 
+    RETURNING id
+""",
+(
+    customer_name,
+    product_id,
+    quantity,
+    total_amount
+))
+        sale_id = cur.fetchone()[0]
+        print("SALE ID =", sale_id)
         # Reduce stock
         cur.execute("""
             UPDATE products
@@ -423,7 +428,8 @@ def billing():
              customer_name=customer_name,
              product_name=product_name,
              quantity=quantity,
-             total_amount=total_amount
+             total_amount=total_amount,
+             sale_id=sale_id,
 )
 
     # Load products
@@ -680,8 +686,37 @@ LIMIT 1
         customer_amount=customer_amount
     )
 
-@app.route('/invoice')
-def invoice():
+@app.route('/invoice/<int:sale_id>')
+def invoice(sale_id):
+
+    conn = get_connection()
+    cur = conn.cursor()
+
+    cur.execute("""
+        SELECT
+            s.id,
+            s.customer_name,
+            p.product_name,
+            s.quantity,
+            s.total_amount,
+            s.sale_date
+
+        FROM sales s
+
+        JOIN products p
+        ON s.product_id = p.id
+
+        WHERE s.id = %s
+    """,
+    (sale_id,))
+
+    sale = cur.fetchone()
+
+    cur.close()
+    conn.close()
+
+    if not sale:
+        return "Invoice not found"
 
     buffer = io.BytesIO()
 
@@ -689,16 +724,29 @@ def invoice():
 
     pdf.setTitle("Invoice")
 
-    pdf.drawString(
-        100,
-        800,
-        "Retail Shop Invoice"
-    )
+    pdf.setFont("Helvetica-Bold", 18)
+    pdf.drawString(180, 800, "Retail Shop Invoice")
+
+    pdf.setFont("Helvetica", 12)
+
+    pdf.drawString(100, 740, f"Invoice ID : {sale[0]}")
+    pdf.drawString(100, 710, f"Customer : {sale[1]}")
+    pdf.drawString(100, 680, f"Product : {sale[2]}")
+    pdf.drawString(100, 650, f"Quantity : {sale[3]}")
+    pdf.drawString(100, 620, f"Amount : Rs.{sale[4]}")
 
     pdf.drawString(
         100,
-        770,
-        "Thank You For Your Purchase"
+        590,
+        f"Date : {sale[5].strftime('%d-%m-%Y %I:%M %p')}"
+    )
+
+    pdf.line(100, 560, 500, 560)
+
+    pdf.drawString(
+        100,
+        530,
+        "Thank You For Your Purchase!"
     )
 
     pdf.save()
@@ -708,7 +756,7 @@ def invoice():
     return send_file(
         buffer,
         as_attachment=True,
-        download_name='invoice.pdf',
+        download_name=f'invoice_{sale_id}.pdf',
         mimetype='application/pdf'
     )
 

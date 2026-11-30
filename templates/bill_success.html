@@ -4,40 +4,40 @@
 
 <div class="min-h-[70vh] flex items-center justify-center">
 
-    <div class="w-full max-w-md bg-white rounded-2xl shadow-md border border-slate-200 overflow-hidden">
+    <div class="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-md">
 
         <!-- Top accent -->
         <div class="h-1.5 bg-gradient-to-r from-emerald-400 to-green-600"></div>
 
-        <div class="p-8 text-center">
+        <div class="p-6 sm:p-8 text-center">
 
             <!-- Success icon -->
             <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-3xl">
                 ✅
             </div>
 
-            <h1 class="mt-4 text-2xl font-bold text-slate-800">Sale Recorded Successfully</h1>
+            <h1 class="mt-4 text-xl sm:text-2xl font-bold text-slate-800">Sale Recorded Successfully</h1>
             <p class="mt-1 text-sm text-slate-500">The transaction has been saved to sales history.</p>
 
             <!-- Receipt details -->
             <div class="mt-6 divide-y divide-slate-100 rounded-xl border border-slate-200 bg-slate-50 text-left">
 
-                <div class="flex items-center justify-between px-5 py-3">
+                <div class="flex items-center justify-between gap-3 px-4 sm:px-5 py-3">
                     <span class="text-sm text-slate-500">Customer</span>
-                    <span class="text-sm font-semibold text-slate-800">{{ customer_name }}</span>
+                    <span class="truncate text-sm font-semibold text-slate-800">{{ customer_name }}</span>
                 </div>
 
-                <div class="flex items-center justify-between px-5 py-3">
+                <div class="flex items-center justify-between gap-3 px-4 sm:px-5 py-3">
                     <span class="text-sm text-slate-500">Product</span>
-                    <span class="text-sm font-semibold text-slate-800">{{ product_name }}</span>
+                    <span class="truncate text-sm font-semibold text-slate-800">{{ product_name }}</span>
                 </div>
 
-                <div class="flex items-center justify-between px-5 py-3">
+                <div class="flex items-center justify-between gap-3 px-4 sm:px-5 py-3">
                     <span class="text-sm text-slate-500">Quantity</span>
                     <span class="text-sm font-semibold text-slate-800">{{ quantity }}</span>
                 </div>
 
-                <div class="flex items-center justify-between px-5 py-3">
+                <div class="flex items-center justify-between gap-3 px-4 sm:px-5 py-3">
                     <span class="text-sm font-medium text-slate-600">Total Amount</span>
                     <span class="text-lg font-bold text-emerald-600">₹{{ "%.2f"|format(total_amount|float) }}</span>
                 </div>
@@ -47,15 +47,25 @@
             <!-- Actions -->
             <div class="mt-6 flex flex-col gap-3">
 
+                {% if sale_id %}
+                <a href="/invoice/{{ sale_id }}"
+                   class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-5 py-3
+                          text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700
+                          focus:outline-none focus:ring-2 focus:ring-emerald-300">
+                    📄 Download Invoice
+                </a>
+                {% endif %}
+
                 <a href="/billing"
                    class="inline-flex w-full items-center justify-center rounded-lg bg-blue-600 px-5 py-3
-                          text-sm font-semibold text-white shadow-sm hover:bg-blue-700 transition">
+                          text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700
+                          focus:outline-none focus:ring-2 focus:ring-blue-300">
                     New Bill
                 </a>
 
                 <a href="/sales_history"
                    class="inline-flex w-full items-center justify-center rounded-lg border border-slate-300 bg-white
-                          px-5 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition">
+                          px-5 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
                     View Sales History
                 </a>
 
