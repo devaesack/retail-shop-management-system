@@ -117,44 +117,57 @@
 
 </div>
 
-<div class="row g-3 mt-1">
+<!-- Recent Sales -->
+
+<div class="row g-3 mt-3">
+
     <div class="col-12">
 
         <div class="report-card">
 
             <h2>🧾 Recent Sales</h2>
 
-            {% for sale in recent_sales %}
+            <table class="table table-hover">
 
-            <div class="d-flex justify-content-between align-items-center border-bottom py-3">
+                <thead>
+                    <tr>
+                        <th>Customer</th>
+                        <th>Product</th>
+                        <th>Amount</th>
+                    </tr>
+                </thead>
 
-                <div>
+                <tbody>
 
-                    <strong>
-                        {{ sale[0] if sale[0] else "Walk-in Customer" }}
-                    </strong>
+                    {% for sale in recent_sales %}
 
-                    <br>
+                    <tr>
 
-                    <small class="text-muted">
-                        {{ sale[1] }}
-                    </small>
+                        <td>
+                            {{ sale[0] }}
+                        </td>
 
-                </div>
+                        <td>
+                            {{ sale[1] }}
+                        </td>
 
-                <div class="fw-bold text-success">
-                    ₹{{ sale[2] }}
-                </div>
+                        <td>
+                            ₹{{ sale[2] }}
+                        </td>
 
-            </div>
+                    </tr>
 
-            {% endfor %}
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
 
         </div>
 
     </div>
-</div>
 
+</div>
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         var d = new Date();
