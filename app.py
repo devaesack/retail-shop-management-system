@@ -170,6 +170,7 @@ def dashboard():
     """)
 
     recent_sales = cur.fetchall()
+    print("RECENT SALES =", recent_sales)
 
     return render_template(
         'dashboard.html',
