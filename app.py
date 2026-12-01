@@ -919,8 +919,62 @@ def export_products():
         }
 
     )
+@app.route('/export_sales')
+def export_sales():
 
-   
+    conn = get_connection()
+    cur = conn.cursor()
 
+    cur.execute("""
+        SELECT
+            s.id,
+            s.customer_name,
+            p.product_name,
+            s.quantity,
+            s.total_amount,
+            s.sale_date
+
+        FROM sales s
+
+        JOIN products p
+        ON s.product_id = p.id
+
+        ORDER BY s.id DESC
+    """)
+
+    sales = cur.fetchall()
+
+    cur.close()
+    conn.close()
+
+    output = []
+
+    output.append(
+        "Sale ID,Customer,Product,Quantity,Amount,Date\n"
+    )
+
+    for sale in sales:
+
+        output.append(
+            f"{sale[0]},"
+            f"{sale[1]},"
+            f"{sale[2]},"
+            f"{sale[3]},"
+            f"{sale[4]},"
+            f"{sale[5]}\n"
+        )
+
+    return Response(
+
+        "".join(output),
+
+        mimetype="text/csv",
+
+        headers={
+            "Content-Disposition":
+            "attachment; filename=sales.csv"
+        }
+
+    )
 if __name__ == '__main__':
     app.run(debug=True)
