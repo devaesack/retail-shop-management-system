@@ -16,7 +16,7 @@ from openpyxl import Workbook
 
 import csv
 from flask import Response
-from io import BytesIO
+
 from xml.sax.saxutils import escape
 from flask import send_file
 from reportlab.lib.pagesizes import A4
@@ -878,111 +878,6 @@ def settings():
         'settings.html',
         settings=settings
     )
-@app.route('/export_products')
-def export_products():
-
-    conn = get_connection()
-    cur = conn.cursor()
-
-    cur.execute("""
-        SELECT
-            id,
-            product_name,
-            category,
-            price,
-            stock
-        FROM products
-        ORDER BY id
-    """)
-
-    products = cur.fetchall()
-
-    cur.close()
-    conn.close()
-    output = []
-
-    output.append(
-        "ID,Product Name,Category,Price,Stock\n"
-    )
-
-    for product in products:
-
-        output.append(
-            f"{product[0]},"
-            f"{product[1]},"
-            f"{product[2]},"
-            f"{product[3]},"
-            f"{product[4]}\n"
-        )
-    return Response(
-
-        "".join(output),
-
-        mimetype="text/csv",
-
-        headers={
-            "Content-Disposition":
-            "attachment; filename=products.csv"
-        }
-
-    )
-@app.route('/export_sales')
-def export_sales():
-
-    conn = get_connection()
-    cur = conn.cursor()
-
-    cur.execute("""
-        SELECT
-            s.id,
-            s.customer_name,
-            p.product_name,
-            s.quantity,
-            s.total_amount,
-            s.sale_date
-
-        FROM sales s
-
-        JOIN products p
-        ON s.product_id = p.id
-
-        ORDER BY s.id DESC
-    """)
-
-    sales = cur.fetchall()
-
-    cur.close()
-    conn.close()
-
-    output = []
-
-    output.append(
-        "Sale ID,Customer,Product,Quantity,Amount,Date\n"
-    )
-
-    for sale in sales:
-
-        output.append(
-            f"{sale[0]},"
-            f"{sale[1]},"
-            f"{sale[2]},"
-            f"{sale[3]},"
-            f"{sale[4]},"
-            f"{sale[5]}\n"
-        )
-
-    return Response(
-
-        "".join(output),
-
-        mimetype="text/csv",
-
-        headers={
-            "Content-Disposition":
-            "attachment; filename=sales.csv"
-        }
-
-    )
 
 @app.route('/export_products_excel')
 def export_products_excel():
@@ -1061,6 +956,96 @@ def export_products_excel():
         mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         as_attachment=True,
         download_name='Products_Report.xlsx'
+    )
+
+@app.route('/export_sales_excel')
+def export_sales_excel():
+
+    if 'user' not in session:
+        return redirect('/')
+
+    conn = get_connection()
+    cur = conn.cursor()
+
+    cur.execute("""
+        SELECT
+            s.id,
+            s.customer_name,
+            p.product_name,
+            s.quantity,
+            s.total_amount,
+            s.sale_date
+        FROM sales s
+        JOIN products p
+        ON s.product_id = p.id
+        ORDER BY s.id DESC
+    """)
+
+    sales = cur.fetchall()
+
+    cur.close()
+    conn.close()
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Sales Report"
+
+    # Report title
+    ws['A1'] = "Retail Shop Management System"
+    ws['A1'].font = Font(bold=True, size=16)
+
+    # Headers
+    headers = ["Sale ID", "Customer", "Product", "Quantity", "Amount", "Date"]
+
+    for col_num, header in enumerate(headers, 1):
+        cell = ws.cell(row=3, column=col_num)
+        cell.value = header
+        cell.font = Font(bold=True)
+        cell.fill = PatternFill(
+            start_color="92D050",
+            end_color="92D050",
+            fill_type="solid"
+        )
+
+    # Sales data (converted to IST, same as Sales History)
+    row_num = 4
+
+    for sale in sales:
+        sale_date = sale[5]
+        if sale_date:
+            sale_date = (sale_date + timedelta(hours=5, minutes=30)).strftime('%d-%m-%Y %I:%M %p')
+        else:
+            sale_date = ""
+
+        ws.cell(row=row_num, column=1, value=sale[0])
+        ws.cell(row=row_num, column=2, value=sale[1] or "Walk-in Customer")
+        ws.cell(row=row_num, column=3, value=sale[2])
+        ws.cell(row=row_num, column=4, value=sale[3])
+        ws.cell(row=row_num, column=5, value=float(sale[4]))
+        ws.cell(row=row_num, column=6, value=sale_date)
+        row_num += 1
+
+    # Auto width, measured from the header row down
+    for column in ws.iter_cols(min_row=3):
+
+        max_length = 0
+        column_letter = get_column_letter(column[0].column)
+
+        for cell in column:
+            if cell.value is not None:
+                max_length = max(max_length, len(str(cell.value)))
+
+        ws.column_dimensions[column_letter].width = max_length + 3
+
+    output = BytesIO()
+    wb.save(output)
+    output.seek(0)
+
+    return send_file(
+        output,
+        mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        as_attachment=True,
+        download_name='Sales_Report.xlsx'
     )
 
 if __name__ == '__main__':
