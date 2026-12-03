@@ -22,11 +22,19 @@
                 </p>
             </div>
 
-            <a href="/dashboard"
-               class="inline-flex items-center gap-1 text-sm font-medium text-slate-600 hover:text-slate-900 transition">
-                ← Back to Dashboard
-            </a>
-        </div>
+            <div class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+                <a href="/report_pdf/{{ start_date }}/{{ end_date }}" class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-red-600 px-5 py-2.5
+                          text-sm font-semibold text-white shadow-sm transition hover:bg-red-700
+                          focus:outline-none focus:ring-2 focus:ring-red-300 sm:w-auto">
+                    📄 Download PDF Report
+                </a>
+
+                <a href="/dashboard" class="inline-flex w-full items-center justify-center rounded-lg border border-slate-300 bg-white
+                          px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 sm:w-auto">
+                    ← Back to Dashboard
+                </a>
+            </div>
+       
 
         <!-- Summary stats -->
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -74,8 +82,12 @@
                     <table class="min-w-full">
                         <thead class="bg-slate-50">
                             <tr>
-                                <th class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">Product</th>
-                                <th class="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wider text-slate-500">Quantity Sold</th>
+                                <th
+                                    class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
+                                    Product</th>
+                                <th
+                                    class="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wider text-slate-500">
+                                    Quantity Sold</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100">
@@ -102,4 +114,5 @@
     </div>
 
 </body>
+
 </html>
