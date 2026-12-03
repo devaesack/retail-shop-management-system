@@ -1047,60 +1047,184 @@ def export_sales_excel():
         as_attachment=True,
         download_name='Sales_Report.xlsx'
     )
-
 @app.route('/report_pdf/<start_date>/<end_date>')
 def report_pdf(start_date, end_date):
 
     if 'user' not in session:
         return redirect('/')
 
+    from datetime import datetime as dt
+
     conn = get_connection()
     cur = conn.cursor()
 
+    # Summary totals
     cur.execute("""
         SELECT
             COALESCE(SUM(total_amount), 0),
             COUNT(*),
             COALESCE(SUM(quantity), 0)
         FROM sales
-        WHERE DATE(sale_date)
-        BETWEEN %s AND %s
+        WHERE DATE(sale_date) BETWEEN %s AND %s
     """, (start_date, end_date))
+    revenue, total_bills, products_sold = cur.fetchone()
 
-    report = cur.fetchone()
+    # Top 5 products
+    cur.execute("""
+        SELECT p.product_name, SUM(s.quantity) AS total_sold
+        FROM sales s
+        JOIN products p ON s.product_id = p.id
+        WHERE DATE(s.sale_date) BETWEEN %s AND %s
+        GROUP BY p.product_name
+        ORDER BY total_sold DESC
+        LIMIT 5
+    """, (start_date, end_date))
+    top_products = cur.fetchall()
+
+    # Best customer
+    cur.execute("""
+        SELECT customer_name, SUM(total_amount) AS total_spent
+        FROM sales
+        WHERE DATE(sale_date) BETWEEN %s AND %s
+          AND customer_name IS NOT NULL
+          AND customer_name <> ''
+        GROUP BY customer_name
+        ORDER BY total_spent DESC
+        LIMIT 1
+    """, (start_date, end_date))
+    best_customer = cur.fetchone()
 
     cur.close()
     conn.close()
 
-    revenue = report[0]
-    total_bills = report[1]
-    products_sold = report[2]
+    average_bill = float(revenue) / total_bills if total_bills else 0
+
+    def fmt_date(value):
+        try:
+            return dt.strptime(value, '%Y-%m-%d').strftime('%d %b %Y')
+        except ValueError:
+            return value
+
+    period = f"{fmt_date(start_date)} to {fmt_date(end_date)}"
+    generated = (dt.utcnow() + timedelta(hours=5, minutes=30)).strftime('%d %b %Y, %I:%M %p')
+
+    # Styles
+    styles = getSampleStyleSheet()
+    title = ParagraphStyle('rtitle', parent=styles['Title'],
+                           fontSize=22, leading=26,
+                           textColor=colors.HexColor('#0f172a'), spaceAfter=2)
+    shop = ParagraphStyle('rshop', parent=styles['Normal'],
+                          fontSize=11, textColor=colors.HexColor('#0f172a'),
+                          fontName='Helvetica-Bold')
+    muted = ParagraphStyle('rmuted', parent=styles['Normal'],
+                           fontSize=9, leading=12, textColor=colors.HexColor('#64748b'))
+    section = ParagraphStyle('rsection', parent=styles['Normal'],
+                             fontSize=12, fontName='Helvetica-Bold',
+                             textColor=colors.HexColor('#0f172a'), spaceBefore=12, spaceAfter=6)
+    stat_label = ParagraphStyle('rlabel', parent=styles['Normal'],
+                                fontSize=8, textColor=colors.HexColor('#64748b'))
+    stat_value = ParagraphStyle('rvalue', parent=styles['Normal'],
+                                fontSize=15, leading=18, fontName='Helvetica-Bold',
+                                textColor=colors.HexColor('#0f172a'))
+
+    story = []
+
+    # Header
+    story.append(Paragraph(escape(SHOP_NAME), shop))
+    story.append(Paragraph(escape(SHOP_ADDRESS), muted))
+    story.append(Paragraph(f"Phone: {escape(SHOP_PHONE)}", muted))
+    story.append(Spacer(1, 6*mm))
+    story.append(Paragraph("Sales Report", title))
+    story.append(Paragraph(f"Period: {escape(period)}", muted))
+    story.append(Spacer(1, 4*mm))
+    story.append(HRFlowable(width="100%", color=colors.HexColor('#e2e8f0'), thickness=1))
+    story.append(Spacer(1, 6*mm))
+
+    # Summary grid
+    def stat(label_text, value_text):
+        return [Paragraph(label_text.upper(), stat_label), Paragraph(value_text, stat_value)]
+
+    summary = Table([
+        [
+            stat("Total Revenue", f"Rs. {float(revenue):,.2f}"),
+            stat("Total Bills", f"{total_bills}"),
+        ],
+        [
+            stat("Products Sold", f"{int(products_sold)}"),
+            stat("Average Bill", f"Rs. {average_bill:,.2f}"),
+        ],
+    ], colWidths=[85*mm, 85*mm])
+
+    summary.setStyle(TableStyle([
+        ('BACKGROUND', (0, 0), (-1, -1), colors.HexColor('#f8fafc')),
+        ('BOX', (0, 0), (-1, -1), 0.8, colors.HexColor('#e2e8f0')),
+        ('INNERGRID', (0, 0), (-1, -1), 0.8, colors.HexColor('#e2e8f0')),
+        ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+        ('LEFTPADDING', (0, 0), (-1, -1), 10),
+        ('TOPPADDING', (0, 0), (-1, -1), 10),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 10),
+    ]))
+    story.append(summary)
+
+    # Best customer
+    story.append(Paragraph("Best Customer", section))
+    if best_customer and best_customer[1] and float(best_customer[1]) > 0:
+        story.append(Paragraph(
+            f"{escape(best_customer[0])} &nbsp;&nbsp; "
+            f"<font color='#059669'><b>Rs. {float(best_customer[1]):,.2f}</b></font> spent",
+            styles['Normal']
+        ))
+    else:
+        story.append(Paragraph("No customer purchases in this period.", muted))
+
+    # Top selling products
+    story.append(Paragraph("Top Selling Products", section))
+
+    if top_products:
+        rows = [["#", "Product", "Quantity Sold"]]
+        for i, (name, qty) in enumerate(top_products, 1):
+            rows.append([str(i), escape(name), str(int(qty))])
+
+        products_table = Table(rows, colWidths=[15*mm, 115*mm, 40*mm])
+        products_table.setStyle(TableStyle([
+            ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#0f172a')),
+            ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
+            ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+            ('FONTSIZE', (0, 0), (-1, -1), 10),
+            ('ALIGN', (0, 0), (0, -1), 'CENTER'),
+            ('ALIGN', (2, 0), (2, -1), 'RIGHT'),
+            ('TOPPADDING', (0, 0), (-1, -1), 7),
+            ('BOTTOMPADDING', (0, 0), (-1, -1), 7),
+            ('LINEBELOW', (0, 1), (-1, -1), 0.5, colors.HexColor('#e2e8f0')),
+        ]))
+        story.append(products_table)
+    else:
+        story.append(Paragraph("No products sold in this period.", muted))
+
+    story.append(Spacer(1, 14*mm))
+    story.append(HRFlowable(width="100%", color=colors.HexColor('#e2e8f0'), thickness=1))
+    story.append(Spacer(1, 3*mm))
+    story.append(Paragraph(f"Generated on {generated}", muted))
+
+    # Footer with page numbers on every page
+    def draw_footer(canvas_obj, doc_obj):
+        canvas_obj.saveState()
+        canvas_obj.setFont("Helvetica", 8)
+        canvas_obj.setFillColor(colors.HexColor('#64748b'))
+        canvas_obj.drawCentredString(
+            A4[0] / 2, 12*mm,
+            f"Retail Shop Management System  |  Page {canvas_obj.getPageNumber()}"
+        )
+        canvas_obj.restoreState()
 
     buffer = io.BytesIO()
-    pdf = canvas.Canvas(buffer, pagesize=A4)
-    width, height = A4
-
-    pdf.setTitle("Sales Report")
-
-    # Title, centered
-    pdf.setFont("Helvetica-Bold", 18)
-    pdf.drawCentredString(width / 2, height - 60, "Sales Report")
-
-    # Date range, centered under the title
-    pdf.setFont("Helvetica", 12)
-    pdf.drawCentredString(width / 2, height - 85, f"{start_date} to {end_date}")
-
-    # Summary lines
-    pdf.drawString(100, height - 140, f"Revenue : Rs.{float(revenue):.2f}")
-    pdf.drawString(100, height - 170, f"Total Bills : {total_bills}")
-    pdf.drawString(100, height - 200, f"Products Sold : {products_sold}")
-
-    # Footer
-    pdf.setFont("Helvetica-Oblique", 10)
-    pdf.drawCentredString(width / 2, 50, "Generated by Retail Shop Management System")
-
-    pdf.showPage()
-    pdf.save()
+    doc = SimpleDocTemplate(
+        buffer, pagesize=A4,
+        leftMargin=20*mm, rightMargin=20*mm,
+        topMargin=18*mm, bottomMargin=20*mm,
+        title="Sales Report",
+    )
+    doc.build(story, onFirstPage=draw_footer, onLaterPages=draw_footer)
     buffer.seek(0)
 
     return send_file(
@@ -1109,6 +1233,5 @@ def report_pdf(start_date, end_date):
         download_name=f'sales_report_{start_date}_to_{end_date}.pdf',
         mimetype='application/pdf'
     )
-
 if __name__ == '__main__':
     app.run(debug=True)
