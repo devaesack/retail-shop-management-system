@@ -7,6 +7,13 @@ from flask import (
     session,
     flash
 )
+from io import BytesIO
+
+from openpyxl.styles import Font, PatternFill
+from openpyxl.utils import get_column_letter
+from openpyxl import Workbook
+
+
 import csv
 from flask import Response
 from io import BytesIO
@@ -976,5 +983,85 @@ def export_sales():
         }
 
     )
+
+@app.route('/export_products_excel')
+def export_products_excel():
+
+    if 'user' not in session:
+        return redirect('/')
+
+    conn = get_connection()
+    cur = conn.cursor()
+
+    cur.execute("""
+        SELECT
+            id,
+            product_name,
+            category,
+            price,
+            stock
+        FROM products
+        ORDER BY id
+    """)
+
+    products = cur.fetchall()
+
+    cur.close()
+    conn.close()
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Products"
+
+    # Report title
+    ws['A1'] = "Retail Shop Management System"
+    ws['A1'].font = Font(bold=True, size=16)
+
+    # Headers
+    headers = ["ID", "Product Name", "Category", "Price", "Stock"]
+
+    for col_num, header in enumerate(headers, 1):
+        cell = ws.cell(row=3, column=col_num)
+        cell.value = header
+        cell.font = Font(bold=True)
+        cell.fill = PatternFill(
+            start_color="FFD966",
+            end_color="FFD966",
+            fill_type="solid"
+        )
+
+    # Product data
+    row_num = 4
+
+    for product in products:
+        for col_num, value in enumerate(product, 1):
+            ws.cell(row=row_num, column=col_num, value=value)
+        row_num += 1
+
+    # Auto width, measured from the header row down so the title
+    # in A1 doesn't widen the first column
+    for column in ws.iter_cols(min_row=3):
+
+        max_length = 0
+        column_letter = get_column_letter(column[0].column)
+
+        for cell in column:
+            if cell.value is not None:
+                max_length = max(max_length, len(str(cell.value)))
+
+        ws.column_dimensions[column_letter].width = max_length + 2
+
+    # Save to memory instead of disk, so concurrent exports don't clash
+    output = BytesIO()
+    wb.save(output)
+    output.seek(0)
+
+    return send_file(
+        output,
+        mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        as_attachment=True,
+        download_name='Products_Report.xlsx'
+    )
+
 if __name__ == '__main__':
     app.run(debug=True)
