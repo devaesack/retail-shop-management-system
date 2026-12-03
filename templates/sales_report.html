@@ -1,118 +1,131 @@
-<!DOCTYPE html>
-<html lang="en">
+{% extends 'base.html' %}
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sales Report</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-</head>
+{% block content %}
 
-<body class="min-h-screen bg-slate-100 text-slate-800 antialiased">
+<div class="mx-auto max-w-5xl">
 
-    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-10">
-
-        <!-- Header -->
-        <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between mb-8">
+    <!-- Header -->
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-6">
+        <div class="flex items-center gap-3">
+            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-2xl">📊</div>
             <div>
-                <h1 class="text-3xl font-bold text-slate-900">📊 Sales Report</h1>
-                <p class="mt-1 text-sm text-slate-500">
-                    Period: <span class="font-medium text-slate-700">{{ start_date }}</span>
-                    to <span class="font-medium text-slate-700">{{ end_date }}</span>
+                <h1 class="text-2xl sm:text-3xl font-bold text-slate-800">Sales Report</h1>
+                <p class="text-sm text-slate-500">
+                    Period:
+                    <span class="font-semibold text-slate-700">{{ start_date }}</span>
+                    to
+                    <span class="font-semibold text-slate-700">{{ end_date }}</span>
                 </p>
             </div>
-
-            <div class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
-                <a href="/report_pdf/{{ start_date }}/{{ end_date }}" class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-red-600 px-5 py-2.5
-                          text-sm font-semibold text-white shadow-sm transition hover:bg-red-700
-                          focus:outline-none focus:ring-2 focus:ring-red-300 sm:w-auto">
-                    📄 Download PDF Report
-                </a>
-
-                <a href="/dashboard" class="inline-flex w-full items-center justify-center rounded-lg border border-slate-300 bg-white
-                          px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 sm:w-auto">
-                    ← Back to Dashboard
-                </a>
-            </div>
-       
-
-        <!-- Summary stats -->
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-
-            <div class="rounded-xl bg-white border border-slate-200 shadow-sm p-5">
-                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Revenue</p>
-                <p class="mt-2 text-xl font-bold text-emerald-600">₹{{ "%.2f"|format(revenue|float) }}</p>
-            </div>
-
-            <div class="rounded-xl bg-white border border-slate-200 shadow-sm p-5">
-                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Bills</p>
-                <p class="mt-2 text-xl font-bold text-slate-800">{{ total_bills }}</p>
-            </div>
-
-            <div class="rounded-xl bg-white border border-slate-200 shadow-sm p-5">
-                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Products Sold</p>
-                <p class="mt-2 text-xl font-bold text-slate-800">{{ products_sold }}</p>
-            </div>
-
-            <div class="rounded-xl bg-white border border-slate-200 shadow-sm p-5">
-                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Average Bill</p>
-                <p class="mt-2 text-xl font-bold text-slate-800">₹{{ "%.2f"|format(average_bill|float) }}</p>
-            </div>
-
         </div>
 
-        <!-- Best customer + top products -->
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-6">
+        <div class="grid grid-cols-1 gap-2 sm:flex sm:items-center">
+            <a href="/report_pdf/{{ start_date }}/{{ end_date }}"
+               class="inline-flex items-center justify-center gap-2 rounded-lg bg-red-600 px-5 py-2.5
+                      text-sm font-semibold text-white shadow-sm transition hover:bg-red-700
+                      focus:outline-none focus:ring-2 focus:ring-red-300">
+                📄 Download PDF
+            </a>
+            <a href="/dashboard"
+               class="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white
+                      px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
+                ← Back to Dashboard
+            </a>
+        </div>
+    </div>
 
-            <!-- Best customer -->
-            <div class="rounded-xl bg-white border border-slate-200 shadow-sm p-5">
-                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">👑 Best Customer</p>
-                <p class="mt-2 text-lg font-bold text-slate-800">{{ customer_name }}</p>
-                <p class="text-sm text-slate-500">₹{{ "%.2f"|format(customer_amount|float) }} spent</p>
+    <!-- Summary stats: 2 per row on phones, 4 on desktop -->
+    <div class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+
+        <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+            <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Total Revenue</p>
+            <p class="mt-2 text-xl sm:text-2xl font-bold text-emerald-600">₹{{ "%.2f"|format(revenue|float) }}</p>
+        </div>
+
+        <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+            <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Total Bills</p>
+            <p class="mt-2 text-xl sm:text-2xl font-bold text-slate-800">{{ total_bills }}</p>
+        </div>
+
+        <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+            <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Products Sold</p>
+            <p class="mt-2 text-xl sm:text-2xl font-bold text-slate-800">{{ products_sold }}</p>
+        </div>
+
+        <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+            <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Average Bill</p>
+            <p class="mt-2 text-xl sm:text-2xl font-bold text-slate-800">₹{{ "%.2f"|format(average_bill|float) }}</p>
+        </div>
+
+    </div>
+
+    <!-- Best customer and top products -->
+    <div class="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
+
+        <!-- Best customer -->
+        <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">👑 Best Customer</p>
+
+            {% if customer_amount and customer_amount > 0 %}
+            <p class="mt-3 truncate text-lg font-bold text-slate-800">{{ customer_name }}</p>
+            <p class="mt-1 text-sm text-emerald-700 font-semibold">₹{{ "%.2f"|format(customer_amount|float) }} spent</p>
+            {% else %}
+            <p class="mt-3 text-sm text-slate-500">No customer purchases in this period.</p>
+            {% endif %}
+        </div>
+
+        <!-- Top selling products -->
+        <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm lg:col-span-2">
+
+            <div class="border-b border-slate-200 px-5 py-4">
+                <h2 class="text-base font-bold text-slate-800">🏆 Top Selling Products</h2>
             </div>
 
-            <!-- Top selling products -->
-            <div class="lg:col-span-2 rounded-xl bg-white border border-slate-200 shadow-sm overflow-hidden">
+            {% if top_products %}
 
-                <div class="px-5 py-4 border-b border-slate-200">
-                    <h2 class="text-sm font-semibold text-slate-800">🏆 Top Selling Products</h2>
-                </div>
-
-                <div class="overflow-x-auto">
-                    <table class="min-w-full">
-                        <thead class="bg-slate-50">
-                            <tr>
-                                <th
-                                    class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
-                                    Product</th>
-                                <th
-                                    class="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wider text-slate-500">
-                                    Quantity Sold</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-slate-100">
-                            {% for product in top_products %}
-                            <tr class="hover:bg-slate-50 transition">
-                                <td class="px-5 py-3 text-sm font-medium text-slate-800">{{ product[0] }}</td>
-                                <td class="px-5 py-3 text-sm text-right text-slate-700">{{ product[1] }}</td>
-                            </tr>
-                            {% else %}
-                            <tr>
-                                <td colspan="2" class="px-5 py-8 text-center text-sm text-slate-500">
-                                    No products sold in this period.
-                                </td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-
+            <!-- Desktop table -->
+            <div class="hidden sm:block overflow-x-auto">
+                <table class="w-full">
+                    <thead class="bg-slate-900">
+                        <tr>
+                            <th class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-300">Product</th>
+                            <th class="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wider text-slate-300">Quantity Sold</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        {% for product in top_products %}
+                        <tr class="transition hover:bg-slate-50">
+                            <td class="px-5 py-3 text-sm font-semibold text-slate-800">{{ product[0] }}</td>
+                            <td class="px-5 py-3 text-right text-sm font-bold text-blue-700">{{ product[1] }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
             </div>
+
+            <!-- Phone cards -->
+            <div class="divide-y divide-slate-100 sm:hidden">
+                {% for product in top_products %}
+                <div class="flex items-center justify-between gap-3 px-5 py-3">
+                    <div class="flex min-w-0 items-center gap-3">
+                        <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-slate-600">{{ loop.index }}</span>
+                        <p class="truncate text-sm font-semibold text-slate-800">{{ product[0] }}</p>
+                    </div>
+                    <p class="shrink-0 text-sm font-bold text-blue-700">{{ product[1] }} sold</p>
+                </div>
+                {% endfor %}
+            </div>
+
+            {% else %}
+
+            <p class="px-5 py-10 text-center text-sm text-slate-500">No products sold in this period.</p>
+
+            {% endif %}
 
         </div>
 
     </div>
 
-</body>
+</div>
 
-</html>
+{% endblock %}
