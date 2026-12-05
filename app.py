@@ -1350,5 +1350,31 @@ def delete_user(id):
     flash("User deleted.", "success")
     return redirect('/users')
 
+@app.route('/users')
+def users():
+
+    if session.get('role') != 'admin':
+        flash("Access Denied", "danger")
+        return redirect('/dashboard')
+
+    conn = get_connection()
+    cur = conn.cursor()
+
+    cur.execute("""
+        SELECT id, username, role
+        FROM admins
+        ORDER BY id
+    """)
+
+    users_list = cur.fetchall()
+
+    cur.close()
+    conn.close()
+
+    return render_template(
+        'users.html',
+        users=users_list
+    )
+
 if __name__ == '__main__':
-    app.run(debug=True)
+    app.run(debug=False)
