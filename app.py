@@ -1375,6 +1375,107 @@ def users():
         'users.html',
         users=users_list
     )
+@app.route('/daily_report')
+def daily_report():
+
+    if 'user' not in session:
+        return redirect('/')
+
+    from datetime import datetime as dt, timezone
+
+    # Today's date in IST (the server runs in UTC)
+    ist_now = dt.now(timezone.utc) + timedelta(hours=5, minutes=30)
+    today = ist_now.date().isoformat()
+    selected_date = request.args.get('date') or today
+
+    # sale_date is stored in UTC, so shift it to IST before comparing dates
+    IST_DAY = "DATE(sale_date + INTERVAL '5 hours 30 minutes')"
+
+    conn = get_connection()
+    cur = conn.cursor()
+
+    # Totals
+    cur.execute(f"""
+        SELECT
+            COALESCE(SUM(total_amount), 0),
+            COUNT(*),
+            COALESCE(SUM(quantity), 0)
+        FROM sales
+        WHERE {IST_DAY} = %s
+    """, (selected_date,))
+    today_revenue, today_bills, products_sold = cur.fetchone()
+
+    # Top product of the day
+    cur.execute(f"""
+        SELECT p.product_name, SUM(s.quantity) AS qty
+        FROM sales s
+        JOIN products p ON s.product_id = p.id
+        WHERE DATE(s.sale_date + INTERVAL '5 hours 30 minutes') = %s
+        GROUP BY p.product_name
+        ORDER BY qty DESC
+        LIMIT 1
+    """, (selected_date,))
+    top_product = cur.fetchone()
+
+    # Best customer of the day
+    cur.execute(f"""
+        SELECT customer_name, SUM(total_amount) AS spent
+        FROM sales
+        WHERE {IST_DAY} = %s
+          AND customer_name IS NOT NULL
+          AND customer_name <> ''
+        GROUP BY customer_name
+        ORDER BY spent DESC
+        LIMIT 1
+    """, (selected_date,))
+    best_customer = cur.fetchone()
+
+    # Individual sales
+    cur.execute("""
+        SELECT
+            s.id,
+            s.customer_name,
+            p.product_name,
+            s.quantity,
+            s.total_amount,
+            s.sale_date + INTERVAL '5 hours 30 minutes'
+        FROM sales s
+        JOIN products p ON s.product_id = p.id
+        WHERE DATE(s.sale_date + INTERVAL '5 hours 30 minutes') = %s
+        ORDER BY s.id DESC
+    """, (selected_date,))
+    rows = cur.fetchall()
+
+    cur.close()
+    conn.close()
+
+    sales = [
+        (
+            r[0],
+            r[1] or "Walk-in Customer",
+            r[2],
+            r[3],
+            float(r[4]),
+            r[5].strftime('%I:%M %p'),
+        )
+        for r in rows
+    ]
+
+    today_revenue = float(today_revenue)
+    average_bill = today_revenue / today_bills if today_bills else 0
+
+    return render_template(
+        'daily_report.html',
+        selected_date=selected_date,
+        today=today,
+        today_revenue=today_revenue,
+        today_bills=today_bills,
+        products_sold=int(products_sold),
+        average_bill=average_bill,
+        top_product=top_product,
+        best_customer=best_customer,
+        sales=sales,
+    )
 
 if __name__ == '__main__':
     app.run(debug=False)

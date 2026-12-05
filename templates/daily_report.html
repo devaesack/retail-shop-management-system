@@ -1,0 +1,149 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+<!-- Header -->
+<div class="mb-6 flex items-center gap-3">
+    <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sky-100 text-2xl">📊</div>
+    <div>
+        <h1 class="text-2xl sm:text-3xl font-bold text-slate-800">Daily Report</h1>
+        <p class="text-sm text-slate-500">
+            {{ sales|length }} sale{{ 's' if sales|length != 1 }} on {{ selected_date }}
+        </p>
+    </div>
+</div>
+
+<!-- Date picker -->
+<form method="GET" action="/daily_report"
+      class="mb-6 flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-end">
+    <div class="flex-1">
+        <label for="date" class="mb-2 block text-sm font-semibold text-slate-700">Select Date</label>
+        <input type="date" id="date" name="date" value="{{ selected_date }}"
+               class="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-800
+                      focus:border-sky-500 focus:ring-2 focus:ring-sky-200 focus:outline-none">
+    </div>
+    <div class="grid grid-cols-2 gap-2 sm:flex">
+        <button type="submit"
+                class="rounded-lg bg-sky-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-sky-700">
+            Show
+        </button>
+        <a href="/daily_report"
+           class="rounded-lg border border-slate-300 bg-white px-6 py-2.5 text-center text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
+            Today
+        </a>
+    </div>
+</form>
+
+<!-- Summary cards: 2 per row on phones, 4 on desktop -->
+<div class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+
+    <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Revenue</p>
+        <p class="mt-2 text-xl font-bold text-emerald-600 sm:text-2xl">₹{{ "%.2f"|format(today_revenue) }}</p>
+    </div>
+
+    <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Bills</p>
+        <p class="mt-2 text-xl font-bold text-slate-800 sm:text-2xl">{{ today_bills }}</p>
+    </div>
+
+    <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Products Sold</p>
+        <p class="mt-2 text-xl font-bold text-slate-800 sm:text-2xl">{{ products_sold }}</p>
+    </div>
+
+    <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Average Bill</p>
+        <p class="mt-2 text-xl font-bold text-slate-800 sm:text-2xl">₹{{ "%.2f"|format(average_bill) }}</p>
+    </div>
+
+</div>
+
+<!-- Top product and best customer -->
+<div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
+
+    <div class="flex items-center gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-100 text-xl">🏆</div>
+        <div class="min-w-0">
+            <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Top Product</p>
+            {% if top_product %}
+            <p class="truncate text-base font-bold text-slate-800">{{ top_product[0] }}</p>
+            <p class="text-xs text-slate-500">{{ top_product[1] }} sold</p>
+            {% else %}
+            <p class="text-sm text-slate-500">No sales yet</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="flex items-center gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-violet-100 text-xl">👑</div>
+        <div class="min-w-0">
+            <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Best Customer</p>
+            {% if best_customer %}
+            <p class="truncate text-base font-bold text-slate-800">{{ best_customer[0] }}</p>
+            <p class="text-xs text-emerald-700 font-semibold">₹{{ "%.2f"|format(best_customer[1]|float) }} spent</p>
+            {% else %}
+            <p class="text-sm text-slate-500">No customer purchases</p>
+            {% endif %}
+        </div>
+    </div>
+
+</div>
+
+<!-- Sales list -->
+<div class="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+
+    <div class="border-b border-slate-200 px-5 py-4">
+        <h2 class="text-base font-bold text-slate-800">Sales on {{ selected_date }}</h2>
+    </div>
+
+    {% if sales %}
+
+    <!-- Desktop table -->
+    <div class="hidden overflow-x-auto md:block">
+        <table class="w-full">
+            <thead class="bg-slate-900">
+                <tr>
+                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-300">Time</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-300">Customer</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-300">Product</th>
+                    <th class="px-6 py-3 text-center text-xs font-semibold uppercase tracking-wider text-slate-300">Qty</th>
+                    <th class="px-6 py-3 text-right text-xs font-semibold uppercase tracking-wider text-slate-300">Amount</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                {% for sale in sales %}
+                <tr class="transition hover:bg-slate-50">
+                    <td class="whitespace-nowrap px-6 py-4 text-sm text-slate-500">{{ sale[5] }}</td>
+                    <td class="px-6 py-4 text-sm font-semibold text-slate-800">{{ sale[1] }}</td>
+                    <td class="px-6 py-4 text-sm text-slate-600">{{ sale[2] }}</td>
+                    <td class="px-6 py-4 text-center text-sm font-semibold text-blue-700">{{ sale[3] }}</td>
+                    <td class="px-6 py-4 text-right text-sm font-bold text-emerald-700">₹{{ "%.2f"|format(sale[4]) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Phone cards -->
+    <div class="divide-y divide-slate-100 md:hidden">
+        {% for sale in sales %}
+        <div class="flex items-center justify-between gap-3 px-5 py-4">
+            <div class="min-w-0">
+                <p class="truncate text-sm font-semibold text-slate-800">{{ sale[1] }}</p>
+                <p class="truncate text-xs text-slate-500">{{ sale[2] }} × {{ sale[3] }} · {{ sale[5] }}</p>
+            </div>
+            <p class="shrink-0 text-sm font-bold text-emerald-700">₹{{ "%.2f"|format(sale[4]) }}</p>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% else %}
+
+    <p class="px-5 py-10 text-center text-sm text-slate-500">No sales recorded on this date.</p>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}
