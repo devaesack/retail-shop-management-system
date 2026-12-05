@@ -269,6 +269,15 @@ def products():
 @app.route('/add_product', methods=['GET', 'POST'])
 def add_product():
 
+    if session.get('role') != 'admin':
+
+      flash(
+        "Access Denied",
+        "danger"
+    )
+
+      return redirect('/products')
+
     if request.method == 'POST':
 
         product_name = request.form['product_name']
@@ -296,6 +305,15 @@ def add_product():
     return render_template('add_product.html')
 @app.route('/delete_product/<int:id>')
 def delete_product(id):
+
+    if session.get('role') != 'admin':
+
+        flash(
+          "Access Denied",
+          "danger"
+    )
+
+        return redirect('/products')
 
     conn = get_connection()
     cur = conn.cursor()
@@ -333,6 +351,15 @@ def delete_product(id):
 @app.route('/edit_product/<int:id>',
            methods=['GET','POST'])
 def edit_product(id):
+
+    if session.get('role') != 'admin':
+
+      flash(
+            "Access Denied",
+            "danger"
+    )
+
+      return redirect('/products')
 
     conn = get_connection()
     cur = conn.cursor()

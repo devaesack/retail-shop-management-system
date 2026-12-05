@@ -10,18 +10,19 @@
 
 <body class="bg-slate-100 text-slate-800 antialiased">
 
+    {% set is_admin = session.get('role') == 'admin' %}
+
     {% set nav_items = [
     ('/dashboard', 'Dashboard'),
-    ('/products', 'Products'),
-    ('/add_product', 'Add Product'),
+    ('/products', 'Products')
+    ]
+    + ([('/add_product', 'Add Product')] if is_admin else [])
+    + [
     ('/billing', 'Billing'),
     ('/sales_history', 'Sales History')
-    ] %}
-
-    {% if session.get('role') == 'admin' %}
-    {% set nav_items = nav_items + [('/settings', '⚙️ Settings')] %}
-    {% endif %}
-
+    ]
+    + ([('/settings', '⚙️ Settings')] if is_admin else [])
+    %}
     <div class="flex min-h-screen">
 
         <!-- Desktop sidebar (hidden on phones) -->
