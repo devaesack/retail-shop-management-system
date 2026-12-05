@@ -21,7 +21,7 @@
     ('/billing', 'Billing'),
     ('/sales_history', 'Sales History')
     ]
-    + ([('/settings', '⚙️ Settings')] if is_admin else [])
+    + ([('/users', '👥 Users'), ('/settings', '⚙️ Settings')] if is_admin else [])
     %}
     <div class="flex min-h-screen">
 
@@ -74,6 +74,25 @@
 
             <!-- Page content -->
             <main class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                <div class="mb-6 space-y-3">
+                    {% for category, message in messages %}
+                    {% if category == 'success' %}
+                    {% set style = 'border-green-200 bg-green-50 text-green-700' %}
+                    {% elif category in ['danger', 'error'] %}
+                    {% set style = 'border-red-200 bg-red-50 text-red-700' %}
+                    {% else %}
+                    {% set style = 'border-blue-200 bg-blue-50 text-blue-700' %}
+                    {% endif %}
+                    <div
+                        class="flash-alert rounded-lg border px-4 py-3 text-sm transition-opacity duration-500 {{ style }}">
+                        {{ message }}
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                {% endwith %}
                 {% block content %}{% endblock %}
 
                 <footer class="mt-10 text-center text-xs text-slate-500 sm:text-sm">
@@ -83,6 +102,14 @@
 
         </div>
     </div>
+    <script>
+        document.querySelectorAll('.flash-alert').forEach(function (el) {
+            setTimeout(function () {
+                el.classList.add('opacity-0');
+                setTimeout(function () { el.remove(); }, 500);
+            }, 4000);
+        });
+    </script>
 
 </body>
 

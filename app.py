@@ -1262,5 +1262,93 @@ def report_pdf(start_date, end_date):
         download_name=f'sales_report_{start_date}_to_{end_date}.pdf',
         mimetype='application/pdf'
     )
+@app.route('/add_user', methods=['GET', 'POST'])
+def add_user():
+
+    if session.get('role') != 'admin':
+        flash("Access Denied", "danger")
+        return redirect('/dashboard')
+
+    if request.method == 'POST':
+
+        username = request.form['username'].strip()
+        password = request.form['password']
+        role = request.form['role']
+
+        if role not in ('cashier', 'manager'):
+            flash("Invalid role selected.", "danger")
+            return redirect('/add_user')
+
+        if len(username) < 3 or len(password) < 6:
+            flash("Username needs 3+ characters and password needs 6+.", "danger")
+            return redirect('/add_user')
+
+        conn = get_connection()
+        cur = conn.cursor()
+
+        try:
+            cur.execute("""
+                INSERT INTO admins (username, password, role)
+                VALUES (%s, %s, %s)
+            """, (username, password, role))
+            conn.commit()
+
+            flash("User added successfully.", "success")
+            return redirect('/users')
+
+        except Exception:
+            conn.rollback()
+            flash("That username already exists. Please choose another.", "danger")
+            return redirect('/add_user')
+
+        finally:
+            cur.close()
+            conn.close()
+
+    return render_template('add_user.html')
+
+
+@app.route('/delete_user/<int:id>')
+def delete_user(id):
+
+    if session.get('role') != 'admin':
+        flash("Access Denied", "danger")
+        return redirect('/dashboard')
+
+    conn = get_connection()
+    cur = conn.cursor()
+
+    cur.execute("SELECT username, role FROM admins WHERE id=%s", (id,))
+    target = cur.fetchone()
+
+    if not target:
+        cur.close()
+        conn.close()
+        flash("User not found.", "danger")
+        return redirect('/users')
+
+    target_username, target_role = target
+
+    if target_username == session.get('user'):
+        cur.close()
+        conn.close()
+        flash("You cannot delete the account you are logged in with.", "danger")
+        return redirect('/users')
+
+    if target_role == 'admin':
+        cur.close()
+        conn.close()
+        flash("Admin accounts cannot be deleted from this page.", "danger")
+        return redirect('/users')
+
+    cur.execute("DELETE FROM admins WHERE id=%s", (id,))
+    conn.commit()
+
+    cur.close()
+    conn.close()
+
+    flash("User deleted.", "success")
+    return redirect('/users')
+
 if __name__ == '__main__':
     app.run(debug=True)

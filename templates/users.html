@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+{% set current_user = session.get('user') %}
+
+<!-- Header -->
+<div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div class="flex items-center gap-3">
+        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-violet-100 text-2xl">👥</div>
+        <div>
+            <h1 class="text-2xl sm:text-3xl font-bold text-slate-800">User Management</h1>
+            <p class="text-sm text-slate-500">{{ users|length }} user{{ 's' if users|length != 1 }} with access</p>
+        </div>
+    </div>
+
+    <a href="/add_user"
+       class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-violet-600 px-5 py-2.5
+              text-sm font-semibold text-white shadow-sm transition hover:bg-violet-700
+              focus:outline-none focus:ring-2 focus:ring-violet-300 sm:w-auto">
+        + Add User
+    </a>
+</div>
+
+<!-- Desktop table (hidden on phones) -->
+<div class="hidden md:block overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <table class="w-full">
+        <thead class="bg-slate-900">
+            <tr>
+                <th class="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-slate-300">ID</th>
+                <th class="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-slate-300">Username</th>
+                <th class="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-slate-300">Role</th>
+                <th class="px-6 py-4 text-center text-xs font-semibold uppercase tracking-wider text-slate-300">Action</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+            {% for user in users %}
+            <tr class="hover:bg-slate-50 transition">
+                <td class="px-6 py-4 text-sm text-slate-500">{{ user[0] }}</td>
+                <td class="px-6 py-4 text-sm font-semibold text-slate-800">
+                    {{ user[1] }}
+                    {% if user[1] == current_user %}
+                    <span class="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-500">You</span>
+                    {% endif %}
+                </td>
+                <td class="px-6 py-4">
+                    {% if user[2] == 'admin' %}
+                    <span class="rounded-full bg-violet-100 px-3 py-1 text-xs font-semibold text-violet-700">Admin</span>
+                    {% elif user[2] == 'manager' %}
+                    <span class="rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-700">Manager</span>
+                    {% else %}
+                    <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">{{ user[2]|capitalize }}</span>
+                    {% endif %}
+                </td>
+                <td class="px-6 py-4 text-center">
+                    {% if user[2] != 'admin' and user[1] != current_user %}
+                    <a href="/delete_user/{{ user[0] }}"
+                       onclick="return confirm('Delete user {{ user[1] }}? They will no longer be able to log in.')"
+                       class="rounded-lg bg-red-500 px-4 py-1.5 text-sm font-semibold text-white hover:bg-red-600 transition">
+                        Delete
+                    </a>
+                    {% else %}
+                    <span class="text-xs text-slate-400">—</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="4" class="px-6 py-12 text-center text-sm text-slate-500">No users found.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Phone cards (hidden on desktop) -->
+<div class="space-y-3 md:hidden">
+    {% for user in users %}
+    <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div class="flex items-center justify-between gap-3">
+            <div class="min-w-0">
+                <p class="text-xs text-slate-500">#{{ user[0] }}</p>
+                <p class="truncate text-base font-semibold text-slate-800">
+                    {{ user[1] }}
+                    {% if user[1] == current_user %}<span class="text-xs text-slate-400">(you)</span>{% endif %}
+                </p>
+            </div>
+            {% if user[2] == 'admin' %}
+            <span class="shrink-0 rounded-full bg-violet-100 px-2.5 py-0.5 text-xs font-semibold text-violet-700">Admin</span>
+            {% elif user[2] == 'manager' %}
+            <span class="shrink-0 rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-semibold text-blue-700">Manager</span>
+            {% else %}
+            <span class="shrink-0 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">{{ user[2]|capitalize }}</span>
+            {% endif %}
+        </div>
+
+        {% if user[2] != 'admin' and user[1] != current_user %}
+        <a href="/delete_user/{{ user[0] }}"
+           onclick="return confirm('Delete user {{ user[1] }}? They will no longer be able to log in.')"
+           class="mt-4 block rounded-lg bg-red-500 py-2 text-center text-sm font-semibold text-white hover:bg-red-600">
+            Delete User
+        </a>
+        {% endif %}
+    </div>
+    {% else %}
+    <p class="rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500">No users found.</p>
+    {% endfor %}
+</div>
+
+{% endblock %}
