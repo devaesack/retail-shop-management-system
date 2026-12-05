@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -9,74 +10,79 @@
 
 <body class="bg-slate-100 text-slate-800 antialiased">
 
-{% set nav_items = [
+    {% set nav_items = [
     ('/dashboard', 'Dashboard'),
     ('/products', 'Products'),
     ('/add_product', 'Add Product'),
     ('/billing', 'Billing'),
-    ('/sales_history', 'Sales History'),
-        ('/settings', '⚙️ Settings')
-] %}
+    ('/sales_history', 'Sales History')
+    ] %}
 
-<div class="flex min-h-screen">
+    {% if session.get('role') == 'admin' %}
+    {% set nav_items = nav_items + [('/settings', '⚙️ Settings')] %}
+    {% endif %}
 
-    <!-- Desktop sidebar (hidden on phones) -->
-    <aside class="hidden md:sticky md:top-0 md:flex md:h-screen md:w-64 md:shrink-0 md:flex-col bg-slate-900 text-slate-300">
-        <div class="px-6 py-8 text-center">
-            <h3 class="text-2xl font-bold leading-tight text-white">🏪 Retail<br>Shop</h3>
-        </div>
+    <div class="flex min-h-screen">
 
-        <nav class="flex-1 space-y-1 px-4">
-            {% for href, label in nav_items %}
-            <a href="{{ href }}"
-               class="block rounded-lg px-4 py-2.5 text-sm font-medium transition
-                      {% if request.path == href %}bg-slate-700 text-white{% else %}hover:bg-slate-800 hover:text-white{% endif %}">
-                {{ label }}
-            </a>
-            {% endfor %}
-
-            <a href="/logout"
-               class="block rounded-lg px-4 py-2.5 text-sm font-medium text-red-300 hover:bg-red-500/20 hover:text-red-200 transition">
-                Logout
-            </a>
-        </nav>
-    </aside>
-
-    <div class="flex min-w-0 flex-1 flex-col">
-
-        <!-- Mobile header (hidden on desktop) -->
-        <header class="sticky top-0 z-30 bg-slate-900 md:hidden">
-            <div class="px-4 pt-3 pb-2">
-                <span class="text-base font-bold text-white">🏪 Retail Shop</span>
+        <!-- Desktop sidebar (hidden on phones) -->
+        <aside
+            class="hidden md:sticky md:top-0 md:flex md:h-screen md:w-64 md:shrink-0 md:flex-col bg-slate-900 text-slate-300">
+            <div class="px-6 py-8 text-center">
+                <h3 class="text-2xl font-bold leading-tight text-white">🏪 Retail<br>Shop</h3>
             </div>
 
-            <nav class="grid grid-cols-4 gap-2 px-3 pb-3">
+            <nav class="flex-1 space-y-1 px-4">
                 {% for href, label in nav_items %}
                 <a href="{{ href }}"
-                   class="rounded-lg px-2 py-2 text-center text-xs font-semibold leading-tight transition
-                          {% if request.path == href %}bg-blue-600 text-white{% else %}bg-slate-800 text-slate-300 active:bg-slate-700{% endif %}">
+                    class="block rounded-lg px-4 py-2.5 text-sm font-medium transition
+                      {% if request.path == href %}bg-slate-700 text-white{% else %}hover:bg-slate-800 hover:text-white{% endif %}">
                     {{ label }}
                 </a>
                 {% endfor %}
 
                 <a href="/logout"
-                   class="rounded-lg px-2 py-2 text-center text-xs font-semibold leading-tight bg-red-500/20 text-red-300 active:bg-red-500/30">
+                    class="block rounded-lg px-4 py-2.5 text-sm font-medium text-red-300 hover:bg-red-500/20 hover:text-red-200 transition">
                     Logout
                 </a>
             </nav>
-        </header>
+        </aside>
 
-        <!-- Page content -->
-        <main class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
-            {% block content %}{% endblock %}
+        <div class="flex min-w-0 flex-1 flex-col">
 
-            <footer class="mt-10 text-center text-xs text-slate-500 sm:text-sm">
-                Retail Shop Management System © 2026
-            </footer>
-        </main>
+            <!-- Mobile header (hidden on desktop) -->
+            <header class="sticky top-0 z-30 bg-slate-900 md:hidden">
+                <div class="px-4 pt-3 pb-2">
+                    <span class="text-base font-bold text-white">🏪 Retail Shop</span>
+                </div>
 
+                <nav class="grid grid-cols-4 gap-2 px-3 pb-3">
+                    {% for href, label in nav_items %}
+                    <a href="{{ href }}"
+                        class="rounded-lg px-2 py-2 text-center text-xs font-semibold leading-tight transition
+                          {% if request.path == href %}bg-blue-600 text-white{% else %}bg-slate-800 text-slate-300 active:bg-slate-700{% endif %}">
+                        {{ label }}
+                    </a>
+                    {% endfor %}
+
+                    <a href="/logout"
+                        class="rounded-lg px-2 py-2 text-center text-xs font-semibold leading-tight bg-red-500/20 text-red-300 active:bg-red-500/30">
+                        Logout
+                    </a>
+                </nav>
+            </header>
+
+            <!-- Page content -->
+            <main class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+                {% block content %}{% endblock %}
+
+                <footer class="mt-10 text-center text-xs text-slate-500 sm:text-sm">
+                    Retail Shop Management System © 2026
+                </footer>
+            </main>
+
+        </div>
     </div>
-</div>
 
 </body>
+
 </html>

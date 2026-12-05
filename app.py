@@ -67,6 +67,9 @@ def login():
         if admin:
 
             session['user'] = username
+            session['role'] = admin[3]
+            print("ROLE =", session['role'])
+
 
             return redirect('/dashboard')
 
@@ -828,6 +831,15 @@ def invoice(sale_id):
 @app.route('/settings', methods=['GET', 'POST'])
 def settings():
 
+    # Must be logged in
+    if 'user' not in session:
+        return redirect('/')
+
+    # Must be admin
+    if session.get('role') != 'admin':
+        flash("Access Denied", "danger")
+        return redirect('/dashboard')
+
     conn = get_connection()
     cur = conn.cursor()
 
@@ -840,28 +852,18 @@ def settings():
 
         cur.execute("""
             UPDATE shop_settings
-
             SET
                 shop_name=%s,
                 address=%s,
                 phone=%s,
                 email=%s
-
             WHERE id=1
         """,
-        (
-            shop_name,
-            address,
-            phone,
-            email
-        ))
+        (shop_name, address, phone, email))
 
         conn.commit()
 
-        flash(
-            "✅ Settings Updated",
-            "success"
-        )
+        flash("✅ Settings Updated", "success")
 
     cur.execute("""
         SELECT *
