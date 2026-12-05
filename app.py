@@ -270,39 +270,44 @@ def products():
 def add_product():
 
     if session.get('role') != 'admin':
-
-      flash(
-        "Access Denied",
-        "danger"
-    )
-
-      return redirect('/products')
+        flash("Access Denied", "danger")
+        return redirect('/products')
 
     if request.method == 'POST':
 
-        product_name = request.form['product_name']
-        category = request.form['category']
+        product_name = request.form['product_name'].strip()
+        category = request.form['category'].strip()
         price = request.form['price']
         stock = request.form['stock']
+        barcode = request.form.get('barcode', '').strip() or None
 
         conn = get_connection()
         cur = conn.cursor()
 
-        cur.execute("""
-            INSERT INTO products
-            (product_name, category, price, stock)
-            VALUES (%s, %s, %s, %s)
-        """,
-        (product_name, category, price, stock))
+        try:
+            cur.execute("""
+                INSERT INTO products
+                (product_name, category, price, stock, barcode)
+                VALUES (%s, %s, %s, %s, %s)
+            """,
+            (product_name, category, price, stock, barcode))
 
-        conn.commit()
+            conn.commit()
 
-        cur.close()
-        conn.close()
+            flash("Product added successfully.", "success")
+            return redirect('/products')
 
-        return redirect('/products')
+        except Exception:
+            conn.rollback()
+            flash("Could not add product. That barcode may already be used by another product.", "danger")
+            return redirect('/add_product')
+
+        finally:
+            cur.close()
+            conn.close()
 
     return render_template('add_product.html')
+
 @app.route('/delete_product/<int:id>')
 def delete_product(id):
 
@@ -1476,6 +1481,41 @@ def daily_report():
         best_customer=best_customer,
         sales=sales,
     )
+
+@app.route('/get_product_by_barcode')
+def get_product_by_barcode():
+
+    if 'user' not in session:
+        return {"error": "Not logged in"}, 401
+
+    barcode = (request.args.get('barcode') or '').strip()
+
+    if not barcode:
+        return {"error": "No barcode given"}, 400
+
+    conn = get_connection()
+    cur = conn.cursor()
+
+    cur.execute("""
+        SELECT id, product_name, price, stock
+        FROM products
+        WHERE barcode = %s
+    """, (barcode,))
+
+    product = cur.fetchone()
+
+    cur.close()
+    conn.close()
+
+    if not product:
+        return {"error": "Product not found"}, 404
+
+    return {
+        "id": product[0],
+        "name": product[1],
+        "price": float(product[2]),
+        "stock": product[3]
+    }
 
 if __name__ == '__main__':
     app.run(debug=False)
