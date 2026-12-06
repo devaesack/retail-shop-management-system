@@ -1516,6 +1516,30 @@ def get_product_by_barcode():
         "price": float(product[2]),
         "stock": product[3]
     }
+@app.route('/customers')
+def customers():
+
+    if 'user' not in session:
+        return redirect('/')
+
+    conn = get_connection()
+    cur = conn.cursor()
+
+    cur.execute("""
+        SELECT id, customer_name, phone
+        FROM customers
+        ORDER BY customer_name
+    """)
+
+    customers = cur.fetchall()
+
+    cur.close()
+    conn.close()
+
+    return render_template(
+        'customers.html',
+        customers=customers
+    )
 
 if __name__ == '__main__':
     app.run(debug=False)
