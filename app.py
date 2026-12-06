@@ -1568,6 +1568,80 @@ def customers():
         'customers.html',
         customers=customers
     )
+@app.route('/customer/<int:id>')
+def customer_details(id):
+
+    if 'user' not in session:
+        return redirect('/')
+
+    conn = get_connection()
+    cur = conn.cursor()
+
+    cur.execute("""
+        SELECT id, customer_name, phone
+        FROM customers
+        WHERE id = %s
+    """, (id,))
+    customer = cur.fetchone()
+
+    if not customer:
+        cur.close()
+        conn.close()
+        flash("Customer not found.", "danger")
+        return redirect('/customers')
+
+    # Sales are matched by name, the same way the sales table stores them
+    cur.execute("""
+        SELECT
+            COALESCE(SUM(total_amount), 0),
+            COUNT(*),
+            MAX(sale_date)
+        FROM sales
+        WHERE customer_name = %s
+    """, (customer[1],))
+    stats = cur.fetchone()
+
+    cur.execute("""
+        SELECT
+            s.id,
+            p.product_name,
+            s.quantity,
+            s.total_amount,
+            s.sale_date
+        FROM sales s
+        JOIN products p ON s.product_id = p.id
+        WHERE s.customer_name = %s
+        ORDER BY s.sale_date DESC
+    """, (customer[1],))
+    rows = cur.fetchall()
+
+    cur.close()
+    conn.close()
+
+    def to_ist(value):
+        if not value:
+            return "—"
+        return (value + timedelta(hours=5, minutes=30)).strftime('%d-%m-%Y %I:%M %p')
+
+    total_spent = float(stats[0])
+    bill_count = stats[1]
+    last_purchase = to_ist(stats[2])
+    average_bill = total_spent / bill_count if bill_count else 0
+
+    purchases = [
+        (r[0], r[1], r[2], float(r[3]), to_ist(r[4]))
+        for r in rows
+    ]
+
+    return render_template(
+        'customer_details.html',
+        customer=customer,
+        total_spent=total_spent,
+        bill_count=bill_count,
+        last_purchase=last_purchase,
+        average_bill=average_bill,
+        purchases=purchases
+    )
 
 if __name__ == '__main__':
     app.run(debug=False)

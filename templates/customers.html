@@ -25,7 +25,12 @@
             {% for customer in customers %}
             <tr class="transition hover:bg-slate-50">
                 <td class="px-6 py-4 text-sm text-slate-500">{{ customer[0] }}</td>
-                <td class="px-6 py-4 text-sm font-semibold text-slate-800">{{ customer[1] }}</td>
+                <td class="px-6 py-4 text-sm font-semibold">
+                    <a href="/customer/{{ customer[0] }}"
+                       class="text-indigo-600 underline-offset-2 hover:text-indigo-800 hover:underline">
+                        {{ customer[1] }}
+                    </a>
+                </td>
                 <td class="px-6 py-4 text-sm text-slate-600">{{ customer[2] or '—' }}</td>
             </tr>
             {% else %}
@@ -40,7 +45,8 @@
 <!-- Phone cards (hidden on desktop) -->
 <div class="space-y-3 md:hidden">
     {% for customer in customers %}
-    <div class="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+    <a href="/customer/{{ customer[0] }}"
+       class="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition active:bg-slate-50">
         <div class="flex min-w-0 items-center gap-3">
             <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-teal-100 text-sm font-bold text-teal-700">
                 {{ (customer[1] or '?')|first|upper }}
@@ -50,8 +56,8 @@
                 <p class="truncate text-xs text-slate-500">{{ customer[2] or 'No phone' }}</p>
             </div>
         </div>
-        <span class="shrink-0 text-xs text-slate-400">#{{ customer[0] }}</span>
-    </div>
+        <span class="shrink-0 text-slate-400">›</span>
+    </a>
     {% else %}
     <p class="rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500">No customers found.</p>
     {% endfor %}

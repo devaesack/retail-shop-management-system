@@ -1,0 +1,102 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+<!-- Back link -->
+<a href="/customers" class="mb-4 inline-flex items-center gap-1 text-sm font-medium text-slate-600 hover:text-slate-900">
+    ← Back to Customers
+</a>
+
+<!-- Profile header -->
+<div class="mb-6 flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+    <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-teal-100 text-xl font-bold text-teal-700">
+        {{ (customer[1] or '?')|first|upper }}
+    </div>
+    <div class="min-w-0">
+        <h1 class="truncate text-2xl font-bold text-slate-800">{{ customer[1] }}</h1>
+        <p class="text-sm text-slate-500">{{ customer[2] or 'No phone on record' }}</p>
+    </div>
+</div>
+
+<!-- Stats -->
+<div class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+
+    <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Total Spent</p>
+        <p class="mt-2 text-xl font-bold text-emerald-600 sm:text-2xl">₹{{ "%.2f"|format(total_spent) }}</p>
+    </div>
+
+    <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Bills</p>
+        <p class="mt-2 text-xl font-bold text-slate-800 sm:text-2xl">{{ bill_count }}</p>
+    </div>
+
+    <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Average Bill</p>
+        <p class="mt-2 text-xl font-bold text-slate-800 sm:text-2xl">₹{{ "%.2f"|format(average_bill) }}</p>
+    </div>
+
+    <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Last Purchase</p>
+        <p class="mt-2 text-sm font-bold text-slate-800 sm:text-base">{{ last_purchase }}</p>
+    </div>
+
+</div>
+
+<!-- Purchase history -->
+<div class="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+
+    <div class="border-b border-slate-200 px-5 py-4">
+        <h2 class="text-base font-bold text-slate-800">Purchase History</h2>
+    </div>
+
+    {% if purchases %}
+
+    <!-- Desktop table -->
+    <div class="hidden md:block overflow-x-auto">
+        <table class="w-full">
+            <thead class="bg-slate-900">
+                <tr>
+                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-300">Bill</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-300">Product</th>
+                    <th class="px-6 py-3 text-center text-xs font-semibold uppercase tracking-wider text-slate-300">Qty</th>
+                    <th class="px-6 py-3 text-right text-xs font-semibold uppercase tracking-wider text-slate-300">Amount</th>
+                    <th class="px-6 py-3 text-right text-xs font-semibold uppercase tracking-wider text-slate-300">Date</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                {% for p in purchases %}
+                <tr class="transition hover:bg-slate-50">
+                    <td class="px-6 py-4 text-sm text-slate-500">#{{ p[0] }}</td>
+                    <td class="px-6 py-4 text-sm font-semibold text-slate-800">{{ p[1] }}</td>
+                    <td class="px-6 py-4 text-center text-sm font-semibold text-blue-700">{{ p[2] }}</td>
+                    <td class="px-6 py-4 text-right text-sm font-bold text-emerald-700">₹{{ "%.2f"|format(p[3]) }}</td>
+                    <td class="whitespace-nowrap px-6 py-4 text-right text-sm text-slate-500">{{ p[4] }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Phone cards -->
+    <div class="divide-y divide-slate-100 md:hidden">
+        {% for p in purchases %}
+        <div class="flex items-center justify-between gap-3 px-5 py-4">
+            <div class="min-w-0">
+                <p class="truncate text-sm font-semibold text-slate-800">{{ p[1] }}</p>
+                <p class="truncate text-xs text-slate-500">Bill #{{ p[0] }} · Qty {{ p[2] }} · {{ p[4] }}</p>
+            </div>
+            <p class="shrink-0 text-sm font-bold text-emerald-700">₹{{ "%.2f"|format(p[3]) }}</p>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% else %}
+
+    <p class="px-5 py-10 text-center text-sm text-slate-500">No purchases recorded for this customer.</p>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}
