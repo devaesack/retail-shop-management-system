@@ -424,6 +424,7 @@ def billing():
         product_id = request.form['product_id']
         quantity = int(request.form['quantity'])
         customer_name = request.form['customer_name']
+        phone = request.form.get('phone', '')
 
         # Get product details
         cur.execute("""
@@ -443,6 +444,33 @@ def billing():
             return "Not enough stock available!"
 
         total_amount = price * quantity
+
+        cur.execute("""
+          SELECT id
+          FROM customers
+          WHERE customer_name = %s
+          """,
+         (customer_name,))
+        existing_customer = cur.fetchone()
+        if not existing_customer:
+
+         cur.execute("""
+         INSERT INTO customers
+        (
+        customer_name,
+        phone
+       )
+
+       VALUES
+      (
+        %s,
+        %s
+      )
+    """,
+     (
+        customer_name,
+        ''
+     ))
 
         # Save sale
         cur.execute("""
