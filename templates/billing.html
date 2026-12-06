@@ -38,21 +38,40 @@
                                placeholder-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 focus:outline-none">
                 </div>
 
-                <!-- Status message -->
                 <div id="barcodeStatus" class="mt-2 hidden rounded-lg px-3 py-2 text-sm"></div>
             </div>
 
-            <!-- Customer name -->
-            <div>
-                <label for="customer_name" class="mb-2 block text-sm font-semibold text-slate-700">Customer Name</label>
-                <input
-                    type="text"
-                    id="customer_name"
-                    name="customer_name"
-                    placeholder="Enter customer name"
-                    required
-                    class="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-800
-                           placeholder-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 focus:outline-none">
+            <!-- Customer name and phone -->
+            <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+
+                <div>
+                    <label for="customer_name" class="mb-2 block text-sm font-semibold text-slate-700">Customer Name</label>
+                    <input
+                        type="text"
+                        id="customer_name"
+                        name="customer_name"
+                        placeholder="Enter customer name"
+                        required
+                        class="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-800
+                               placeholder-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 focus:outline-none">
+                </div>
+
+                <div>
+                    <label for="phone" class="mb-2 block text-sm font-semibold text-slate-700">
+                        Phone Number <span class="font-normal text-slate-400">(optional)</span>
+                    </label>
+                    <input
+                        type="tel"
+                        id="phone"
+                        name="phone"
+                        inputmode="numeric"
+                        maxlength="10"
+                        autocomplete="tel"
+                        placeholder="10-digit mobile number"
+                        class="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-800
+                               placeholder-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 focus:outline-none">
+                </div>
+
             </div>
 
             <!-- Product picker -->
@@ -165,6 +184,13 @@
     var barcode   = document.getElementById('barcode');
     var status    = document.getElementById('barcodeStatus');
     var quantity  = document.getElementById('quantity');
+    var phone     = document.getElementById('phone');
+
+    /* ---------- Phone: digits only ---------- */
+
+    phone.addEventListener('input', function () {
+        this.value = this.value.replace(/\D/g, '').slice(0, 10);
+    });
 
     /* ---------- Product picker ---------- */
 
@@ -278,7 +304,6 @@
         }
     }
 
-    // Barcode scanners send the code followed by Enter
     barcode.addEventListener('keydown', function (e) {
         if (e.key === 'Enter') {
             e.preventDefault();
@@ -286,7 +311,6 @@
         }
     });
 
-    // Keep the barcode box focused for the next scan, when nothing else is in use
     barcode.focus();
 
     /* ---------- Form guard ---------- */

@@ -469,7 +469,7 @@ def billing():
     """,
      (
         customer_name,
-        ''
+        phone,
      ))
 
         # Save sale
