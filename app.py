@@ -1701,6 +1701,18 @@ def customer_details(id):
         average_bill=average_bill,
         purchases=purchases
     )
+@app.errorhandler(Exception)
+def handle_error(e):
+    from werkzeug.exceptions import HTTPException
+
+    # Keep normal pages like 404 working
+    if isinstance(e, HTTPException):
+        return e
+
+    # Log the real error for you, and show visitors a friendly message
+    print("APP ERROR:", e)
+    flash("Something went wrong. Please try again.", "danger")
+    return redirect('/dashboard' if 'user' in session else '/')
 
 if __name__ == '__main__':
     app.run(debug=False)
