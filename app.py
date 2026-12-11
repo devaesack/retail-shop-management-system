@@ -951,32 +951,43 @@ def settings():
     conn = get_connection()
     cur = conn.cursor()
 
+    # Make sure the settings row exists before we read or update it
+    cur.execute("SELECT id FROM shop_settings WHERE id = 1")
+    if not cur.fetchone():
+        cur.execute("""
+            INSERT INTO shop_settings (id, shop_name, address, phone, email)
+            VALUES (1, '', '', '', '')
+        """)
+        conn.commit()
+
     if request.method == 'POST':
 
-        shop_name = request.form['shop_name']
-        address = request.form['address']
-        phone = request.form['phone']
-        email = request.form['email']
+        shop_name = request.form.get('shop_name', '').strip()
+        address = request.form.get('address', '').strip()
+        phone = request.form.get('phone', '').strip()
+        email = request.form.get('email', '').strip()
 
         cur.execute("""
             UPDATE shop_settings
-            SET
-                shop_name=%s,
-                address=%s,
-                phone=%s,
-                email=%s
-            WHERE id=1
-        """,
-        (shop_name, address, phone, email))
+            SET shop_name = %s,
+                address = %s,
+                phone = %s,
+                email = %s
+            WHERE id = 1
+        """, (shop_name, address, phone, email))
 
         conn.commit()
 
+        cur.close()
+        conn.close()
+
         flash("✅ Settings Updated", "success")
+        return redirect('/settings')
 
     cur.execute("""
-        SELECT *
+        SELECT id, shop_name, address, phone, email
         FROM shop_settings
-        WHERE id=1
+        WHERE id = 1
     """)
 
     settings = cur.fetchone()
