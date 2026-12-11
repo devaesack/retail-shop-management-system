@@ -769,6 +769,38 @@ LIMIT 1
         customer_name=customer_name,
         customer_amount=customer_amount
     )
+def get_shop_settings():
+    """Read the shop details from the Settings table.
+    Falls back to the constants at the top of app.py if the row is missing."""
+
+    conn = get_connection()
+    cur = conn.cursor()
+
+    cur.execute("""
+        SELECT shop_name, address, phone, email
+        FROM shop_settings
+        WHERE id = 1
+    """)
+
+    row = cur.fetchone()
+
+    cur.close()
+    conn.close()
+
+    if row:
+        return {
+            "name": row[0] or SHOP_NAME,
+            "address": row[1] or SHOP_ADDRESS,
+            "phone": row[2] or SHOP_PHONE,
+            "email": row[3] or "",
+        }
+
+    return {
+        "name": SHOP_NAME,
+        "address": SHOP_ADDRESS,
+        "phone": SHOP_PHONE,
+        "email": "",
+    }
 
 @app.route('/invoice/<int:sale_id>')
 def invoice(sale_id):
@@ -776,8 +808,10 @@ def invoice(sale_id):
     if 'user' not in session:
         return redirect('/')
 
+    # Sale details
     conn = get_connection()
     cur = conn.cursor()
+
     cur.execute("""
         SELECT s.id, s.customer_name, p.product_name,
                s.quantity, s.total_amount, s.sale_date
@@ -785,12 +819,17 @@ def invoice(sale_id):
         JOIN products p ON s.product_id = p.id
         WHERE s.id = %s
     """, (sale_id,))
+
     sale = cur.fetchone()
+
     cur.close()
     conn.close()
 
     if not sale:
         return "Invoice not found", 404
+
+    # Shop details from the Settings page
+    shop = get_shop_settings()
 
     sid, customer, product, qty, total, sale_date = sale
     sale_date_ist = sale_date + timedelta(hours=5, minutes=30)
@@ -800,7 +839,8 @@ def invoice(sale_id):
     doc = SimpleDocTemplate(
         buffer, pagesize=A4,
         leftMargin=20*mm, rightMargin=20*mm,
-        topMargin=18*mm, bottomMargin=18*mm
+        topMargin=18*mm, bottomMargin=18*mm,
+        title=f"Invoice {sid:05d}",
     )
 
     styles = getSampleStyleSheet()
@@ -815,23 +855,30 @@ def invoice(sale_id):
 
     story = []
 
-    # Shop header
-    story.append(Paragraph(escape(SHOP_NAME), title))
-    story.append(Paragraph(escape(SHOP_ADDRESS), small))
-    story.append(Paragraph(f"Phone: {escape(SHOP_PHONE)}", small))
+    # Shop header (from Settings)
+    story.append(Paragraph(escape(shop["name"]), title))
+    if shop["address"]:
+        story.append(Paragraph(escape(shop["address"]), small))
+    if shop["phone"]:
+        story.append(Paragraph(f"Phone: {escape(shop['phone'])}", small))
+    if shop["email"]:
+        story.append(Paragraph(f"Email: {escape(shop['email'])}", small))
     if SHOP_GSTIN:
         story.append(Paragraph(f"GSTIN: {escape(SHOP_GSTIN)}", small))
+
     story.append(Spacer(1, 6*mm))
     story.append(HRFlowable(width="100%", color=colors.HexColor('#e2e8f0'), thickness=1))
     story.append(Spacer(1, 6*mm))
 
-    # Invoice meta (two columns)
+    # Invoice number, date, and customer
     meta = Table([
         [Paragraph("INVOICE NO", label), Paragraph("DATE", label)],
-        [Paragraph(f"#{sid:05d}", value), Paragraph(sale_date_ist.strftime('%d-%m-%Y %I:%M %p'), value)],
+        [Paragraph(f"#{sid:05d}", value),
+         Paragraph(sale_date_ist.strftime('%d-%m-%Y %I:%M %p'), value)],
         [Paragraph("BILL TO", label), Paragraph("", label)],
         [Paragraph(escape(customer or "Walk-in Customer"), value), Paragraph("", label)],
     ], colWidths=[85*mm, 85*mm])
+
     meta.setStyle(TableStyle([
         ('LEFTPADDING', (0, 0), (-1, -1), 0),
         ('BOTTOMPADDING', (0, 0), (-1, -1), 3),
@@ -844,13 +891,13 @@ def invoice(sale_id):
         ["Item", "Qty", "Rate", "Amount"],
         [escape(product), str(qty), f"Rs. {unit_price:.2f}", f"Rs. {float(total):.2f}"],
     ]
+
     table = Table(items, colWidths=[90*mm, 25*mm, 30*mm, 30*mm])
     table.setStyle(TableStyle([
         ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#0f172a')),
         ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
         ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
-        ('FONTSIZE', (0, 0), (-1, 0), 10),
-        ('FONTSIZE', (0, 1), (-1, -1), 10),
+        ('FONTSIZE', (0, 0), (-1, -1), 10),
         ('ALIGN', (1, 0), (-1, -1), 'RIGHT'),
         ('ALIGN', (0, 0), (0, -1), 'LEFT'),
         ('TOPPADDING', (0, 0), (-1, -1), 8),
@@ -860,10 +907,11 @@ def invoice(sale_id):
     story.append(table)
     story.append(Spacer(1, 6*mm))
 
-    # Total
+    # Grand total
     total_table = Table([
         ["Grand Total", f"Rs. {float(total):.2f}"]
     ], colWidths=[120*mm, 60*mm])
+
     total_table.setStyle(TableStyle([
         ('ALIGN', (0, 0), (-1, -1), 'RIGHT'),
         ('FONTNAME', (0, 0), (-1, -1), 'Helvetica-Bold'),
